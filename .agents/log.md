@@ -64,6 +64,34 @@ graph TD
 * **검증 결과**: 관련 JS 모듈 전수 열람 및 교차 확인 완료.
 * **최종 상태**: 완료
 
+### 📚 12월 신규 영단어 8개 세트(240단어, 페이지당 15단어·세트당 30단어) 등록 및 PWA 캐시(v500) 동기화 (2026-11-29)
+* **날짜·시간**: 2026-11-29 11:21 (KST)
+* **요청 요약**:
+  - `WORD/` 폴더 신규 교재 이미지 16장(`261129-1.jpg` ~ `261222-2.jpg`, 페이지당 15단어·세트당 30단어로 개편) 전사 및 `quiz_data.js` 등록, 스킬/가이드 및 캐시 동기화.
+* **수행 내용**:
+  1. **단어 전사 및 스케줄러 등록 (`quiz_data.js`)**:
+     - `261129` (Lesson 1, p.5–6, 30단어): 해변 청소와 지역 사회 봉사 (`always` ~ `yuck`)
+     - `261201` (Lesson 2, p.13–14, 30단어): 돌고래와 고래의 생태·이동 (`air` ~ `winter`)
+     - `261205` (Lesson 3, p.21–22, 30단어): 스노클링·서핑·바다 낚시 제안 (`absolutely` ~ `wonder`)
+     - `261208` (Lesson 4, p.29–30, 30단어): 해양 생물학자 인터뷰 (`almost` ~ `work`)
+     - `261212` (Lesson 5, p.37–38, 30단어): 할머니의 멕시코 전통 맷돌 몰카헤테와 토르티야 (`afternoon` ~ `tortilla`)
+     - `261215` (Lesson 6, p.45–46, 30단어): 조각가의 돌 조각과 작업실 도구 (`against` ~ `workbench`)
+     - `261219` (Lesson 7, p.53–54, 30단어): 석기 시대 동굴과 창끝·돌칼 만들기 (`a bit` ~ `yell`)
+     - `261222` (Lesson 8, p.61–62, 30단어): 다이아몬드의 형성과 화산·킴벌라이트 (`carbon` ~ `volcano`)
+     - `QUIZ_WORDS_BY_DATE`(49개 -> **57개** 날짜 키) 및 `QUIZ_WORDS` 전역 풀(1,167단어 -> **1,407단어**) 동기화 추가.
+  2. **스킬 및 가이드 문서 갱신 (`.agents/skills/add-quiz-words/SKILL.md`, `quiz_vocabulary_schedule.md`)**:
+     - 12월 교재부터 페이지당 15단어·세트당 30단어 기준 반영 및 신규 8개 그룹 가동 일정·주제·총 단어 수(`1,407단어`) 최신화.
+  3. **PWA 캐시 동기화 (`index.html`, `sw.js`)**:
+     - `index.html`: `quiz_data.js?v=2.3` 상향.
+     - `sw.js`: `CACHE_NAME = 'fc-star-v500'` 상향 (`IMAGE_CACHE_NAME` 유지).
+* **변경 파일**: `quiz_data.js`, `.agents/skills/add-quiz-words/SKILL.md`, `.agents/skills/add-quiz-words/quiz_vocabulary_schedule.md`, `index.html`, `sw.js`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**:
+  - `node --check quiz_data.js sw.js` Syntax OK.
+  - 괄호 무결성(`{ }`, `[ ]`), 8개 세트별 30단어·중복 0건, `QUIZ_WORDS_BY_DATE`(57키)와 `QUIZ_WORDS`(1,407단어, 말미 240단어) 100% 일치 검증 PASS.
+  - 전체 회귀 테스트 7종(`quiz_subjective`, `market_mode`, `squad_bench`, `canonical_player_identity`, `cloud_save_throttle`, `achievements_reconciliation`, `position_match_goal_bonus`) 100% ALL PASS.
+  - `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (사용자 확인 및 깃 커밋·푸시 대기)
+
 ### 🧤 '케파' 월드클래스 등급 선수 카드 등록 (OVR 94, GK, Spain) 및 WebP·CSV·PWA 동기화 (2026-11-29)
 * **날짜·시간**: 2026-11-29 10:59 (KST)
 * **요청 요약**:

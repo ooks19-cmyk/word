@@ -1,4 +1,14 @@
 ## 현재 작업
+- 목표: `WORD` 폴더 신규 12월 교재 단어 이미지 8개 세트(세트당 30단어 · 페이지당 15단어, 총 240단어: `261129`~`261222`) `quiz_data.js` 등록, 스킬·스케줄 가이드(`SKILL.md`·`quiz_vocabulary_schedule.md`) 및 PWA 캐시(`v500`) 동기화
+- 상태: 완료
+- 주요 변경 및 검증 결과:
+  1. `quiz_data.js`: Lesson 1~8 8개 세트(`261129`, `261201`, `261205`, `261208`, `261212`, `261215`, `261219`, `261222`, 각 30단어 = 총 240단어)를 `QUIZ_WORDS_BY_DATE`(총 57개 키) 및 `QUIZ_WORDS`(총 1,407단어)에 동기화 등록.
+  2. `.agents/skills/add-quiz-words/SKILL.md` & `quiz_vocabulary_schedule.md`: 12월 교재부터 페이지당 15단어·세트당 30단어로 변경된 기준 반영, 신규 8개 그룹 가동 기간·주제 및 총 수록 단어 수(`1,407단어`) 갱신.
+  3. `index.html`, `sw.js`: `quiz_data.js?v=2.3`, `CACHE_NAME = 'fc-star-v500'` 상향 (`IMAGE_CACHE_NAME` 유지).
+  4. 검증: `node --check quiz_data.js sw.js` PASS, 괄호 정합성·8세트×30단어(중복 0)·`QUIZ_WORDS` 말미 240단어 완전 일치(`총 1,407단어`, 날짜 키 `57개`) 검증 PASS, 전체 회귀 테스트 7종 100% ALL PASS, `git diff --check` 결함 0건.
+- 다음 단계: 완료 보고 (사용자 확인 및 깃 커밋·푸시 대기)
+
+## 이전 작업
 - 목표: 신규 월드클래스 선수 '케파' (`kepa`, OVR 94, GK, Spain/SPAIN) 등록, 이미지 WebP 최적화 및 DB/CSV/PWA 캐시 동기화
 - 상태: 완료
 - 주요 변경 및 검증 결과:

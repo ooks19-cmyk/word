@@ -117,8 +117,24 @@
   - *학습 주제*: Lesson 6, 교재 이미지 - 영화의 소리를 만드는 폴리 아티스트(alive/breath/burn/castle/chip/choose/clip-clop/coconut/crackle/everyday 등) 관련 단어 (총 22단어)
 * **🟣 `261121` 스케줄러 그룹 (11월 21일 ~ 11월 23일 가동)**
   - *학습 주제*: Lesson 7, 교재 이미지 - 천둥 번개와 거리 측정 과학(away/boom/chess/count/distance/equal/exactly/explain/far/flash 등) 관련 단어 (총 22단어)
-* **🟢 `261124` 스케줄러 그룹 (11월 24일 ~ 이후 상시 가동)**
+* **🟢 `261124` 스케줄러 그룹 (11월 24일 ~ 11월 28일 가동)**
   - *학습 주제*: Lesson 8, 교재 이미지 - 프레리도그의 파수꾼과 천적 경고(alarm/burrow/call/circle/dirt/field/grass/ground/hawk/lookout 등) 관련 단어 (총 22단어)
+* **🔵 `261129` 스케줄러 그룹 (11월 29일 ~ 11월 30일 가동)**
+  - *학습 주제*: Lesson 1 (p.5–6) - 해변 청소와 지역 사회 봉사(always/animal/be supposed to/beach/behind/broken/clean up/community 등) 관련 단어 (총 30단어)
+* **🟡 `261201` 스케줄러 그룹 (12월 1일 ~ 12월 4일 가동)**
+  - *학습 주제*: Lesson 2 (p.13–14) - 돌고래와 고래의 생태·이동(air/alike/aquarium/between/both/bounce/breath/breathe/dolphin/whale 등) 관련 단어 (총 30단어)
+* **🟣 `261205` 스케줄러 그룹 (12월 5일 ~ 12월 7일 가동)**
+  - *학습 주제*: Lesson 3 (p.21–22) - 스노클링·서핑·바다 낚시 제안(absolutely/boat/convince/dangerous/fish/horrified/snorkel/surf 등) 관련 단어 (총 30단어)
+* **🟤 `261208` 스케줄러 그룹 (12월 8일 ~ 12월 11일 가동)**
+  - *학습 주제*: Lesson 4 (p.29–30) - 해양 생물학자 인터뷰(almost/along/behavior/biologist/coast/environment/marine/up close 등) 관련 단어 (총 30단어)
+* **⚫ `261212` 스케줄러 그룹 (12월 12일 ~ 12월 14일 가동)**
+  - *학습 주제*: Lesson 5 (p.37–38) - 할머니의 멕시코 전통 맷돌 몰카헤테와 토르티야(afternoon/bring out/corn/grind/molcajete/tortilla 등) 관련 단어 (총 30단어)
+* **🔴 `261215` 스케줄러 그룹 (12월 15일 ~ 12월 18일 가동)**
+  - *학습 주제*: Lesson 6 (p.45–46) - 조각가의 돌 조각과 작업실 도구(against/block/break away/carve/chisel/sculpture/statue/workbench 등) 관련 단어 (총 30단어)
+* **🔵 `261219` 스케줄러 그룹 (12월 19일 ~ 12월 21일 가동)**
+  - *학습 주제*: Lesson 7 (p.53–54) - 석기 시대 동굴과 창끝·돌칼 만들기(a bit/cave/chip off/knife/prepare/spear/spearhead/split 등) 관련 단어 (총 30단어)
+* **🟢 `261222` 스케줄러 그룹 (12월 22일 ~ 이후 상시 가동)**
+  - *학습 주제*: Lesson 8 (p.61–62) - 다이아몬드의 형성과 화산·킴벌라이트(carbon/diamond/erupt/gem/kimberlite/pressure/volcanic rock/volcano 등) 관련 단어 (총 30단어)
 
 ### 2. 🔠 `QUIZ_WORDS` (전역 통합 백업 풀)
 퀴즈 엔진의 안전한 Fallback 동작 및 날짜 스케줄 범위 밖의 일반적인 퀴즈 출제를 위해 모든 단어를 모아 둔 1차원 평평한 배열 데이터 셋입니다.
@@ -172,8 +188,16 @@
 * **`261117` 추가분**: 영화의 소리를 만드는 폴리 아티스트 관련 (22단어)
 * **`261121` 추가분**: 천둥 번개와 거리 측정 과학 관련 (22단어)
 * **`261124` 추가분**: 프레리도그의 파수꾼과 천적 경고 관련 (22단어)
+* **`261129` 추가분**: 해변 청소와 지역 사회 봉사 관련 (30단어)
+* **`261201` 추가분**: 돌고래와 고래의 생태·이동 관련 (30단어)
+* **`261205` 추가분**: 스노클링·서핑·바다 낚시 제안 관련 (30단어)
+* **`261208` 추가분**: 해양 생물학자 인터뷰 관련 (30단어)
+* **`261212` 추가분**: 할머니의 멕시코 전통 맷돌 몰카헤테와 토르티야 관련 (30단어)
+* **`261215` 추가분**: 조각가의 돌 조각과 작업실 도구 관련 (30단어)
+* **`261219` 추가분**: 석기 시대 동굴과 창끝·돌칼 만들기 관련 (30단어)
+* **`261222` 추가분**: 다이아몬드의 형성과 화산·킴벌라이트 관련 (30단어)
 
-*(총 수록 단어 수: 1,167단어)*
+*(총 수록 단어 수: 1,407단어)*
 
 ---
 
