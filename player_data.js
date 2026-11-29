@@ -95,6 +95,8 @@ const CARDS_DATABASE = {
     "lee_kang_in": {
         id: "lee_kang_in",
         name: "이강인",
+        playerKey: "lee_kang_in",
+        recordName: "이강인",
         rating: 89,
         position: "AM",
         nation: "South Korea",
@@ -2308,7 +2310,7 @@ const CARDS_DATABASE = {
         name: "S메시",
         playerKey: "lionel_messi",
         recordName: "리오넬 메시",
-        rating: 94,
+        rating: 95,
         position: "AM",
         nation: "Argentina",
         nationFlag: "https://flagcdn.com/w40/ar.png",
@@ -2322,12 +2324,12 @@ const CARDS_DATABASE = {
             glow: "#00f2fe"
         },
         stats: {
-            pac: 86,
-            sho: 93,
-            pas: 92,
-            dri: 94,
-            def: 50,
-            phy: 70
+            pac: 88,
+            sho: 95,
+            pas: 95,
+            dri: 96,
+            def: 51,
+            phy: 72
         }
     },
     "super_mbappe": {
@@ -2950,7 +2952,7 @@ const CARDS_DATABASE = {
         nation: "Brazil",
         nationFlag: "https://flagcdn.com/w40/br.png",
         club: "PARIS SAINT-GERMAIN",
-        image: "player2/네이마르.webp",
+        image: "player2/네이마르_W.webp",
         rarity: "worldclass",
         description: "화려한 삼바 리듬과 마법 같은 볼 컨트롤로 전 세계를 매료시킨 월드클래스 판타지스타, 네이마르 주니오르입니다. 번개 같은 순간 가속과 예측 불가능한 현란한 드리블, 수비 라인을 단숨에 허무는 치명적인 킬패스와 감각적인 피니싱으로 피치 위에서 찬란한 예술을 완성하는 축구 스타입니다.",
         theme: {
@@ -3042,6 +3044,58 @@ const CARDS_DATABASE = {
             dri: 96,
             def: 72,
             phy: 88
+        }
+    },
+    "super_lee_kang_in": {
+        id: "super_lee_kang_in",
+        name: "S이강인",
+        playerKey: "lee_kang_in",
+        recordName: "이강인",
+        rating: 94,
+        position: "AM",
+        nation: "South Korea",
+        nationFlag: "https://flagcdn.com/w40/kr.png",
+        club: "KOREA",
+        image: "player2/S이강인.webp",
+        rarity: "super",
+        description: "전설을 초월한 대한민국의 궁극의 천재 플레이메이커, 슈퍼 이강인(S이강인)입니다. 상대 압박을 우아하게 벗겨내는 마법 같은 탈압박과 면도날처럼 예리한 왼발 킬패스·정밀 크로스, 결정적인 왼발 감아차기 슈팅으로 경기의 흐름을 단숨에 뒤집는 월드클래스 에이스입니다.",
+        theme: {
+            primary: "#14002e",
+            secondary: "#ff007f",
+            glow: "#00f2fe"
+        },
+        stats: {
+            pac: 89,
+            sho: 93,
+            pas: 96,
+            dri: 96,
+            def: 71,
+            phy: 77
+        }
+    },
+    "kepa": {
+        id: "kepa",
+        name: "케파",
+        rating: 94,
+        position: "GK",
+        nation: "Spain",
+        nationFlag: "https://flagcdn.com/w40/es.png",
+        club: "SPAIN",
+        image: "player2/케파.webp",
+        rarity: "worldclass",
+        description: "스페인 국가대표팀과 유럽 빅클럽의 골문을 지켜낸 동물적인 반사신경의 수문장, 케파 아리사발라가입니다. 결정적인 순간마다 팀을 구해내는 경이로운 슈퍼 세이브와 페널티킥 선방 능력, 그리고 정교한 발밑 빌드업으로 최후방을 완벽히 지배하는 월드클래스 골키퍼입니다.",
+        theme: {
+            primary: "#000a20",
+            secondary: "#4facfe",
+            glow: "#00f2fe"
+        },
+        stats: {
+            pac: 92,
+            sho: 87,
+            pas: 93,
+            dri: 92,
+            def: 94,
+            phy: 89
         }
     }
 };
@@ -3177,7 +3231,7 @@ function getCardPriorityScoreForDedup(cardId, deckObj) {
             if (awkCard && typeof awkCard.rating === 'number') {
                 effectiveOvr = awkCard.rating;
             }
-        } catch (e) {}
+        } catch (e) { }
     }
     const rarityScore = card ? (CANONICAL_RARITY_PRIORITY[card.rarity] || 0) : 0;
     return { pureAwakenedOvr, effectiveOvr, baseRating, rarityScore };

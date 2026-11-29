@@ -1,4 +1,59 @@
 ## 현재 작업
+- 목표: 신규 월드클래스 선수 '케파' (`kepa`, OVR 94, GK, Spain/SPAIN) 등록, 이미지 WebP 최적화 및 DB/CSV/PWA 캐시 동기화
+- 상태: 완료
+- 주요 변경 및 검증 결과:
+  1. 이미지 WebP 최적화 교체: `player2/케파.png` (`458x498`, RGBA, `401,865 bytes`) -> `player2/케파.webp` (`441x480`, RGBA, `28,574 bytes`, **-92.9%**) 변환 및 원본 PNG 정리, 투명 배경·화질 확인.
+  2. `player_data.js`: `kepa` (`케파`, `worldclass`, OVR `94`, `GK`, `Spain`, `SPAIN`, `PAC 92, SHO 87, PAS 93, DRI 92, DEF 94, PHY 89`) 신규 등록.
+  3. `선수데이터.csv`: `convert_js_to_csv.py` 실행으로 121명(122행) 동기화 완료.
+  4. `index.html`, `sw.js`: `player_data.js?v=2.16`, `CACHE_NAME = 'fc-star-v499'` 상향 (`IMAGE_CACHE_NAME` 유지).
+  5. 검증: JS 구문 검사 PASS, 전체 121장 이미지 WebP 및 파일 실재 검사 PASS(누락 0건), 전체 회귀 테스트 7종 100% ALL PASS, `git diff --check` 결함 0건.
+- 다음 단계: 완료 보고 (사용자 확인 및 깃 커밋·푸시 대기)
+
+## 이전 작업
+- 목표: 월드클래스 '네이마르'(`neymar_W`) 카드 이미지를 `player2/네이마르.png` 기반 WebP(`player2/네이마르_W.webp`)로 교체 및 DB/CSV/PWA 캐시 동기화
+- 상태: 완료
+- 주요 변경 및 검증 결과:
+  1. 이미지 WebP 최적화 교체: `player2/네이마르.png` (`299x332`, RGBA, `172,572 bytes`) -> `player2/네이마르_W.webp` (`299x332`, RGBA, `17,424 bytes`, **-89.9%**) 변환 및 원본 PNG 삭제, 투명 배경·화질 확인.
+  2. `player_data.js`: 월드클래스 `neymar_W`(PARIS SAINT-GERMAIN)의 `image`만 `player2/네이마르_W.webp`로 변경 (기존 전설 `neymar`는 `player2/네이마르.webp` 그대로 유지, `IMAGE_CACHE_NAME` 충돌 방지).
+  3. `선수데이터.csv`: `convert_js_to_csv.py` 실행으로 120명(121행) 동기화 완료 (`neymar` / `neymar_W` 이미지 경로 분리 확인).
+  4. `index.html`, `sw.js`: `player_data.js?v=2.15`, `CACHE_NAME = 'fc-star-v498'` 상향 (`IMAGE_CACHE_NAME` 유지).
+  5. 검증: JS 구문 검사 PASS, 전체 120장 이미지 WebP 및 파일 실재 검사 PASS(누락 0건), 전체 회귀 테스트 7종 100% ALL PASS, `git diff --check` 결함 0건.
+- 다음 단계: 완료 보고 (사용자 확인 및 깃 커밋·푸시 대기)
+
+## 이전 작업
+- 목표: 신규 슈퍼(super) 등급 선수 카드 'S이강인' (`super_lee_kang_in`, OVR 94, AM, KOREA) 등록, 이미지 WebP 최적화 및 DB/CSV/PWA 캐시 동기화
+- 상태: 완료
+- 주요 변경 및 검증 결과:
+  1. 이미지 WebP 최적화: `player2/S이강인.webp` (`1000x1000`, RGBA, `73,904 bytes`) -> `480x480` RGBA (`27,638 bytes`, **-62.6%**) 변환 완료.
+  2. `player_data.js`: `super_lee_kang_in` (`S이강인`, `super`, OVR `94`, `AM`, `South Korea`, `KOREA`, `PAC 89, SHO 93, PAS 96, DRI 96, DEF 71, PHY 77`) 신규 등록 및 기존 `lee_kang_in`·`super_lee_kang_in`에 동일 선수 통합 키(`playerKey: "lee_kang_in"`, `recordName: "이강인"`) 부여.
+  3. `index.html`, `sw.js`: `player_data.js?v=2.14`, `CACHE_NAME = 'fc-star-v497'` 상향 (`IMAGE_CACHE_NAME` 유지).
+  4. `선수데이터.csv`: `convert_js_to_csv.py` 실행으로 120명(121행) 동기화 완료.
+  5. `tests/canonical_player_identity.test.cjs`: `lee_kang_in` / `super_lee_kang_in` 통합 그룹 및 카드명 검증 추가.
+  6. 검증: JS 구문 검사 PASS, 전체 120장 이미지 WebP 및 파일 실재 검사 PASS(누락 0건), 전체 회귀 테스트 7종 100% ALL PASS, `git diff --check` 결함 0건.
+- 다음 단계: 완료 보고 (사용자 확인 및 깃 커밋·푸시 대기)
+
+## 이전 작업
+- 목표: 'S메시'(`super_messi`) 슈퍼(super) 등급 선수 카드 오버롤 수정 (94 -> 95) 및 능력치 밸런싱, DB/CSV 동기화, PWA 캐시 갱신
+- 상태: 완료
+- 주요 변경 및 검증 결과:
+  1. `player_data.js`: `super_messi` (S메시) OVR `94` -> `95` 상향 및 6대 스탯 밸런싱(`PAC 88, SHO 95, PAS 95, DRI 96, DEF 51, PHY 72`, 총합 497) 완료.
+  2. `선수데이터.csv`: `convert_js_to_csv.py` 실행으로 119명(120행) 동기화 완료 (`super_messi` OVR 95 및 6대 스탯 일치 확인).
+  3. `index.html`, `sw.js`: `player_data.js?v=2.13`, `CACHE_NAME = 'fc-star-v496'` 상향 (`IMAGE_CACHE_NAME` 유지).
+  4. `tests/canonical_player_identity.test.cjs`: `super_messi` OVR 주석·단언 메시지(94 -> 95) 현행화.
+  5. 검증: `node --check player_data.js sw.js` PASS, 전체 회귀·단위 테스트 7종 ALL PASS, `git diff --check` 결함 0건.
+- 다음 단계: 완료 보고 (사용자 확인 및 깃 커밋·푸시 대기)
+
+## 이전 작업
+- 목표: 리그 종료화면(`#revealModal` / `#squadChampCelebration`) 세로 스크롤 허용 및 국대모드 진입 버튼 상단 배치
+- 상태: 완료
+- 주요 변경 및 검증 결과:
+  1. `css/pack.css`: `.reveal-modal.season-end-modal` 전용 스타일 신설(`overflow-y: auto; -webkit-overflow-scrolling: touch; align-items: flex-start;`), `.reveal-stage` `height: auto; min-height: 100%;` 적용으로 저해상도/모바일에서도 상단 잘림 없이 자연스럽게 스크롤되도록 개선.
+  2. `js/league.js`: `checkSeasonChampion()`에서 `season-end-modal` 클래스 추가 및 `modal.scrollTop = 0` 초기화, 트레블/우승/종료 3개 화면 모두 **국대 대회 진행하기** 버튼(`closeChampModal()`)을 카드 최상단으로 이동(`closeChampModal()` / `closeChampModalAndSkipNational()`에서 클래스 해제).
+  3. `index.html`, `sw.js`: `style.css?v=2.6`, `js/league.js?v=6.0`, `CACHE_NAME = 'fc-star-v495'` 상향.
+  4. 검증: JS 구문 검사, DOM/버튼 상단 배치 및 클래스 토글 검증, 전체 회귀 테스트 7종 ALL PASS, `git diff --check` 결함 0건.
+- 다음 단계: 완료 보고 (사용자 확인 및 깃 커밋·푸시 대기)
+
+## 이전 작업
 - 목표: 클럽 포메이션 후보(벤치) 5명 배치 시스템(공격 2 · 수비 2 · 골키퍼 1) 및 후반전 자동 전술 교체(안 A) 구현
 - 상태: 완료
 - 주요 변경 및 검증 결과:

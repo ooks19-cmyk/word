@@ -64,6 +64,133 @@ graph TD
 * **검증 결과**: 관련 JS 모듈 전수 열람 및 교차 확인 완료.
 * **최종 상태**: 완료
 
+### 🧤 '케파' 월드클래스 등급 선수 카드 등록 (OVR 94, GK, Spain) 및 WebP·CSV·PWA 동기화 (2026-11-29)
+* **날짜·시간**: 2026-11-29 10:59 (KST)
+* **요청 요약**:
+  - 케파(`kepa`, `worldclass`, OVR 94, `GK`) 신규 추가 및 `player2/케파.png` WebP 최적화 적용.
+* **수행 내용**:
+  1. **이미지 WebP 최적화 및 원본 정리 (`player2/케파.webp`)**:
+     - `player2/케파.png` (`458x498`, RGBA, `401,865 bytes`) -> `player2/케파.webp` (`441x480`, RGBA, `28,574 bytes`, **-92.9%**) 변환 후 원본 PNG 삭제, 시각 검증 완료.
+  2. **카드 DB 및 CSV·PWA 동기화 (`player_data.js`, `선수데이터.csv`, `index.html`, `sw.js`)**:
+     - `player_data.js`에 `kepa` (케파, `worldclass`, OVR `94`, `GK`, `Spain`, `SPAIN`, `PAC 92, SHO 87, PAS 93, DRI 92, DEF 94, PHY 89`) 신규 등록.
+     - `convert_js_to_csv.py` 실행으로 `선수데이터.csv` 121명(122행) 동기화 완료.
+     - `index.html`: `player_data.js?v=2.16` 상향, `sw.js`: `CACHE_NAME = 'fc-star-v499'` 상향.
+* **변경 파일**: `player2/케파.webp` (신규, `player2/케파.png` 삭제), `player_data.js`, `선수데이터.csv`, `index.html`, `sw.js`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**:
+  - `node --check player_data.js sw.js` Syntax OK.
+  - 121종 전체 카드 이미지 실재 및 `.webp` 규격 검사 통과 (누락 0건, 비WebP 0건).
+  - `선수데이터.csv` 122행(121명) 및 `kepa` OVR 94·6대 스탯 일치 확인.
+  - 전체 회귀 테스트 7종(`squad_bench`, `canonical_player_identity`, `cloud_save_throttle`, `achievements_reconciliation`, `position_match_goal_bonus`, `market_mode`, `quiz_subjective`) 100% ALL PASS.
+  - `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (사용자 확인 및 깃 커밋·푸시 대기)
+
+### 🖼️ 월드클래스 '네이마르'(`neymar_W`) 이미지 WebP 최적화 교체 및 CSV·PWA 동기화 (2026-11-29)
+* **날짜·시간**: 2026-11-29 10:57 (KST)
+* **요청 요약**:
+  - 월드클래스 네이마르(`neymar_W`) 이미지를 `player2/네이마르.png` 파일로 수정 및 WebP 최적화 진행.
+* **수행 내용**:
+  1. **이미지 WebP 최적화 및 원본 정리 (`player2/네이마르_W.webp`)**:
+     - `player2/네이마르.png` (`299x332`, RGBA, `172,572 bytes`) -> `player2/네이마르_W.webp` (`299x332`, RGBA, `17,424 bytes`, **-89.9%**) 변환 후 원본 PNG 삭제, 시각 검증 완료.
+     - 전설 `neymar`(AL HILAL, `player2/네이마르.webp`) 이미지 유지 및 `IMAGE_CACHE_NAME` 영구 캐시 충돌 회피를 위해 별도 파일명(`player2/네이마르_W.webp`)으로 분리 적용.
+  2. **카드 DB 및 CSV·PWA 동기화 (`player_data.js`, `선수데이터.csv`, `index.html`, `sw.js`)**:
+     - `player_data.js` 내 `neymar_W.image`를 `"player2/네이마르_W.webp"`로 변경.
+     - `convert_js_to_csv.py` 실행으로 `선수데이터.csv` 120명(121행) 동기화 완료.
+     - `index.html`: `player_data.js?v=2.15` 상향, `sw.js`: `CACHE_NAME = 'fc-star-v498'` 상향.
+* **변경 파일**: `player2/네이마르_W.webp` (신규, `player2/네이마르.png` 삭제), `player_data.js`, `선수데이터.csv`, `index.html`, `sw.js`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**:
+  - `node --check player_data.js sw.js` Syntax OK.
+  - 120종 전체 카드 이미지 실재 및 `.webp` 규격 검사 통과 (누락 0건, 비WebP 0건; `neymar` / `neymar_W` 경로 정상 분리).
+  - 전체 회귀 테스트 7종(`squad_bench`, `canonical_player_identity`, `cloud_save_throttle`, `achievements_reconciliation`, `position_match_goal_bonus`, `market_mode`, `quiz_subjective`) 100% ALL PASS.
+  - `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (사용자 확인 및 깃 커밋·푸시 대기)
+
+### 🖼️ 월드클래스 '네이마르'(`neymar_W`) 이미지 WebP 최적화 교체 및 CSV·PWA 동기화 (2026-11-29)
+* **날짜·시간**: 2026-11-29 10:57 (KST)
+* **요청 요약**:
+  - 월드클래스 네이마르(`neymar_W`) 이미지를 `player2/네이마르.png` 파일로 수정 및 WebP 최적화 진행.
+* **수행 내용**:
+  1. **이미지 WebP 최적화 및 원본 정리 (`player2/네이마르_W.webp`)**:
+     - `player2/네이마르.png` (`299x332`, RGBA, `172,572 bytes`) -> `player2/네이마르_W.webp` (`299x332`, RGBA, `17,424 bytes`, **-89.9%**) 변환 후 원본 PNG 삭제, 시각 검증 완료.
+     - 전설 `neymar`(AL HILAL, `player2/네이마르.webp`) 이미지 유지 및 `IMAGE_CACHE_NAME` 영구 캐시 충돌 회피를 위해 별도 파일명(`player2/네이마르_W.webp`)으로 분리 적용.
+  2. **카드 DB 및 CSV·PWA 동기화 (`player_data.js`, `선수데이터.csv`, `index.html`, `sw.js`)**:
+     - `player_data.js` 내 `neymar_W.image`를 `"player2/네이마르_W.webp"`로 변경.
+     - `convert_js_to_csv.py` 실행으로 `선수데이터.csv` 120명(121행) 동기화 완료.
+     - `index.html`: `player_data.js?v=2.15` 상향, `sw.js`: `CACHE_NAME = 'fc-star-v498'` 상향.
+* **변경 파일**: `player2/네이마르_W.webp` (신규, `player2/네이마르.png` 삭제), `player_data.js`, `선수데이터.csv`, `index.html`, `sw.js`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**:
+  - `node --check player_data.js sw.js` Syntax OK.
+  - 120종 전체 카드 이미지 실재 및 `.webp` 규격 검사 통과 (누락 0건, 비WebP 0건; `neymar` / `neymar_W` 경로 정상 분리).
+  - 전체 회귀 테스트 7종(`squad_bench`, `canonical_player_identity`, `cloud_save_throttle`, `achievements_reconciliation`, `position_match_goal_bonus`, `market_mode`, `quiz_subjective`) 100% ALL PASS.
+  - `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (사용자 확인 및 깃 커밋·푸시 대기)
+
+### ⭐ 'S이강인' 슈퍼(super) 등급 선수 카드 등록 (OVR 94, AM, KOREA) 및 WebP·CSV·PWA 동기화 (2026-11-29)
+* **날짜·시간**: 2026-11-29 10:55 (KST)
+* **요청 요약**:
+  - `S이강인`(`super_lee_kang_in`, `super`, OVR 94, `AM`, `KOREA`) 신규 생성 및 `player2/S이강인.webp` 최적화 적용.
+* **수행 내용**:
+  1. **이미지 WebP 최적화 (`player2/S이강인.webp`)**:
+     - `1000x1000` RGBA (`73,904 bytes`) -> `480x480` RGBA (`27,638 bytes`, **-62.6%**) 변환 및 시각 검증 완료.
+  2. **선수 카드 등록 및 동일 선수 통합 키 연결 (`player_data.js`)**:
+     - `super_lee_kang_in` (S이강인, `super`, OVR `94`, `AM`, `South Korea`, `KOREA`, `PAC 89, SHO 93, PAS 96, DRI 96, DEF 71, PHY 77`) 신규 등록.
+     - 기존 `lee_kang_in` 및 신규 `super_lee_kang_in`에 `playerKey: "lee_kang_in"`, `recordName: "이강인"`을 함께 부여해 득점·도움 기록 통합 및 중복 배치 차단 자동 연동.
+  3. **CSV·PWA 캐시·테스트 동기화 (`선수데이터.csv`, `index.html`, `sw.js`, `tests/canonical_player_identity.test.cjs`)**:
+     - `convert_js_to_csv.py` 실행으로 `선수데이터.csv` 120명(121행) 동기화 완료.
+     - `index.html`: `player_data.js?v=2.14` 상향.
+     - `sw.js`: `CACHE_NAME = 'fc-star-v497'` 상향 (`IMAGE_CACHE_NAME` 유지).
+     - `tests/canonical_player_identity.test.cjs`에 `lee_kang_in` / `super_lee_kang_in` 통합 테스트 케이스 추가.
+* **변경 파일**: `player2/S이강인.webp`, `player_data.js`, `선수데이터.csv`, `index.html`, `sw.js`, `tests/canonical_player_identity.test.cjs`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**:
+  - `node --check player_data.js sw.js` Syntax OK.
+  - 120종 전체 카드 이미지 실재 및 `.webp` 규격 검사 통과 (누락 0건, 비WebP 0건).
+  - `선수데이터.csv` 121행(120명) 및 `super_lee_kang_in` OVR 94·6대 스탯 일치 확인.
+  - 전체 회귀 테스트 7종(`squad_bench`, `canonical_player_identity`, `cloud_save_throttle`, `achievements_reconciliation`, `position_match_goal_bonus`, `market_mode`, `quiz_subjective`) 100% ALL PASS.
+  - `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (사용자 확인 및 깃 커밋·푸시 대기)
+
+### ⭐ 'S메시' 슈퍼(super) 등급 선수 카드 오버롤 수정 (94 -> 95) 및 DB/CSV/PWA 동기화 (2026-11-29)
+* **날짜·시간**: 2026-11-29 10:48 (KST)
+* **요청 요약**:
+  - `S메시`(`super_messi`) 오버롤을 95로 수정.
+* **수행 내용**:
+  1. **선수 카드 스펙 수정 (`player_data.js`)**:
+     - `super_messi` (S메시, AM, super) OVR `94` -> `95` 상향 및 OVR 95 슈퍼 AM 등급(`S마라도나`, `S카카`)에 맞춘 6대 스탯 밸런싱 (`PAC 88, SHO 95, PAS 95, DRI 96, DEF 51, PHY 72`, 총합 497).
+  2. **CSV 및 PWA 캐시 동기화 (`선수데이터.csv`, `index.html`, `sw.js`)**:
+     - `convert_js_to_csv.py`로 `선수데이터.csv` 119명(120행) 동기화.
+     - `index.html`: `player_data.js?v=2.13` 상향.
+     - `sw.js`: `CACHE_NAME = 'fc-star-v496'` 상향 (`IMAGE_CACHE_NAME` 유지).
+  3. **테스트 주석 현행화 (`tests/canonical_player_identity.test.cjs`)**:
+     - `super_messi` OVR 표기를 `94` -> `95`로 현행화.
+* **변경 파일**: `player_data.js`, `선수데이터.csv`, `index.html`, `sw.js`, `tests/canonical_player_identity.test.cjs`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**:
+  - `node --check player_data.js sw.js` Syntax OK.
+  - `선수데이터.csv` 120행(119명) 및 `super_messi` OVR 95·6대 스탯 일치 확인.
+  - 전체 회귀 테스트 7종(`squad_bench`, `canonical_player_identity`, `cloud_save_throttle`, `achievements_reconciliation`, `position_match_goal_bonus`, `market_mode`, `quiz_subjective`) 100% ALL PASS.
+  - `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (사용자 확인 및 깃 커밋·푸시 대기)
+
+### 📜 리그 종료화면 스크롤 지원 및 국대모드 진입 버튼 상단 배치 (2026-11-29)
+* **날짜·시간**: 2026-11-29 10:40 (KST)
+* **요청 요약**:
+  - 리그 종료화면에서 스크롤이 되지 않는 문제 해결 및 국대모드 진입 버튼을 상단으로 배치.
+* **수행 내용**:
+  1. **리그 종료 모달 전용 스크롤 스타일 추가 (`css/pack.css`)**:
+     - `.reveal-modal.season-end-modal`에 `overflow-y: auto; -webkit-overflow-scrolling: touch; align-items: flex-start;` 및 `.reveal-stage` `height: auto; min-height: 100%;`를 적용하여 일반 카드 뽑기 모달에 영향 없이 리그 종료화면의 상단 잘림과 스크롤 불가 현상 해결.
+  2. **국대모드 진입 버튼 상단 배치 (`js/league.js`)**:
+     - `checkSeasonChampion()` 진입 시 `season-end-modal` 클래스 부여 및 `modal.scrollTop = 0` 초기화.
+     - 트레블 달성 / 리그 우승 / 시즌 종료 3개 케이스 모두에서 `국대 대회 진행하기` 버튼(`onclick="closeChampModal()"`)을 축하 카드 최상단에 배치하고, 종료 문구 내 미변환 `**` 마크다운 텍스트를 `<strong>` 태그로 정리.
+     - `closeChampModal()` 및 `closeChampModalAndSkipNational()`에서 `season-end-modal` 클래스 해제.
+  3. **PWA 캐시 및 버전 갱신 (`index.html`, `sw.js`)**:
+     - `index.html`: `style.css?v=2.6`, `js/league.js?v=6.0` 상향.
+     - `sw.js`: `CACHE_NAME = 'fc-star-v495'` 상향.
+* **변경 파일**: `css/pack.css`, `js/league.js`, `index.html`, `sw.js`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**:
+  - `node --check js/league.js sw.js` Syntax OK.
+  - `checkSeasonChampion()` 3개 분기(트레블/우승/비우승)에서 `season-end-modal` 토글 및 `closeChampModal()` 버튼 최상단 위치 검증 PASS.
+  - 전체 회귀 테스트 7종(`squad_bench`, `canonical_player_identity`, `cloud_save_throttle`, `achievements_reconciliation`, `position_match_goal_bonus`, `market_mode`, `quiz_subjective`) 100% ALL PASS.
+  - `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (사용자 확인 및 깃 커밋·푸시 대기)
+
 ### 🔄 포메이션 후보(벤치) 5명 배치 시스템 및 후반 자동 전술 교체(안 A) 구현 (2026-11-27)
 * **날짜·시간**: 2026-11-27 07:42 (KST)
 * **요청 요약**:

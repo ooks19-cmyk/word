@@ -109,7 +109,8 @@ function createBaseContext(extra = {}) {
         { ids: ['neymar', 'neymar_W'], canonicalId: 'neymar', recordName: '네이마르' },
         { ids: ['kaoru_mitoma', 'kaoru_mitoma_L'], canonicalId: 'kaoru_mitoma', recordName: '미토마' },
         { ids: ['lee_jae_sung', 'lee_jae_sung_L'], canonicalId: 'lee_jae_sung', recordName: '이재성' },
-        { ids: ['hwang_in_beom', 'hwang_in_beom_L'], canonicalId: 'hwang_in_beom', recordName: '황인범' }
+        { ids: ['hwang_in_beom', 'hwang_in_beom_L'], canonicalId: 'hwang_in_beom', recordName: '황인범' },
+        { ids: ['lee_kang_in', 'super_lee_kang_in'], canonicalId: 'lee_kang_in', recordName: '이강인' }
     ];
 
     // Option A: Card display names remain unchanged
@@ -117,6 +118,7 @@ function createBaseContext(extra = {}) {
     assert.strictEqual(context.CARDS_DATABASE.super_messi.name, 'S메시');
     assert.strictEqual(context.CARDS_DATABASE.lee_dong_gook_99.name, '이동국99');
     assert.strictEqual(context.CARDS_DATABASE.super_kaka.name, 'S카카');
+    assert.strictEqual(context.CARDS_DATABASE.super_lee_kang_in.name, 'S이강인');
 
     for (const g of groups) {
         for (const id of g.ids) {
@@ -269,7 +271,7 @@ function createBaseContext(extra = {}) {
             son_heung_min_W: { quantity: 1, awakening: 0 },   // OVR 91
             super_son: { quantity: 1, awakening: 0 },         // OVR 94
             lionel_messi: { quantity: 1, awakening: 6 },      // OVR 93 + 6 = 99
-            super_messi: { quantity: 1, awakening: 0 }        // OVR 94 + 0 = 94
+            super_messi: { quantity: 1, awakening: 0 }        // OVR 95 + 0 = 95
         }
     });
     vm.runInContext(squadSrc, context);
@@ -285,8 +287,8 @@ function createBaseContext(extra = {}) {
     assert.strictEqual(dedup.changed, true);
     assert.strictEqual(legacySquad.ST, 'super_son', 'Should keep super_son (OVR 94)');
     assert.strictEqual(legacySquad.LW, undefined, 'Should remove lower-OVR son_heung_min (OVR 89)');
-    assert.strictEqual(legacySquad.RW, 'lionel_messi', 'Should keep awakened lionel_messi (OVR 99 > 94)');
-    assert.strictEqual(legacySquad.CM, undefined, 'Should remove lower-OVR super_messi (OVR 94)');
+    assert.strictEqual(legacySquad.RW, 'lionel_messi', 'Should keep awakened lionel_messi (OVR 99 > 95)');
+    assert.strictEqual(legacySquad.CM, undefined, 'Should remove lower-OVR super_messi (OVR 95)');
 
     // 3-b. Blocking placement of another class of same player in a different slot
     vm.runInContext(`

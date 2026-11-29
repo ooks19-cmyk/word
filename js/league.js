@@ -2399,7 +2399,8 @@ function checkSeasonChampion() {
     // 2. 최종 결과 모달 활성화 및 커스터마이징
     const modal = document.getElementById('revealModal');
     if (!modal) return;
-    modal.classList.add('active');
+    modal.classList.add('active', 'season-end-modal');
+    modal.scrollTop = 0;
     
     const card3d = document.getElementById('card3dWrapper');
     if (card3d) card3d.style.display = 'none'; // Hide player card
@@ -2419,11 +2420,18 @@ function checkSeasonChampion() {
     trophyContainer.className = "empty-deck";
     trophyContainer.style.background = 'radial-gradient(circle, rgba(255,215,0,0.15) 0%, rgba(10,14,26,0.95) 70%)';
     trophyContainer.style.border = '2px solid #ffd700';
-    trophyContainer.style.padding = '2.5rem 2rem';
+    trophyContainer.style.padding = '2rem 1.75rem';
     trophyContainer.style.borderRadius = '20px';
-    trophyContainer.style.maxWidth = '420px';
+    trophyContainer.style.maxWidth = '440px';
+    trophyContainer.style.width = '100%';
     trophyContainer.style.textAlign = 'center';
     trophyContainer.style.animation = 'goalPop 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+
+    const topNationalActionHtml = `
+        <div class="season-end-top-action" style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; width: 100%; margin-bottom: 1.25rem;">
+            <button class="btn-open-pack" onclick="closeChampModal()" style="margin: 0; width: 100%; max-width: 260px;"><i class="fa-solid fa-flag"></i> 국대 대회 진행하기</button>
+        </div>
+    `;
     
     // 리그별 트레블 검사 (정규리그 + 컵대회 + 챔피언스리그)
     let isTreble = false;
@@ -2459,47 +2467,41 @@ function checkSeasonChampion() {
         trophyContainer.style.boxShadow = '0 0 35px rgba(255, 215, 0, 0.4), 0 0 20px rgba(0, 255, 135, 0.3)';
         
         trophyContainer.innerHTML = `
-            <div style="display: flex; justify-content: center; gap: 1rem; margin-bottom: 1.5rem;">
+            ${topNationalActionHtml}
+            <div style="display: flex; justify-content: center; gap: 1rem; margin-bottom: 1.25rem;">
                 <i class="fa-solid fa-crown" style="font-size: 3.5rem; color:#ffd700; filter:drop-shadow(0 0 15px rgba(255,215,0,0.6)); animation: float 3s ease-in-out infinite;"></i>
                 <i class="fa-solid fa-trophy" style="font-size: 3.5rem; color:#00d2fc; filter:drop-shadow(0 0 15px rgba(0,210,252,0.6)); animation: float 3s ease-in-out infinite 0.5s;"></i>
                 <i class="fa-solid fa-star" style="font-size: 3.5rem; color:#00ff87; filter:drop-shadow(0 0 15px rgba(0,255,135,0.6)); animation: float 3s ease-in-out infinite 1s;"></i>
             </div>
             <h2 style="font-size:1.80rem; font-weight:900; background: linear-gradient(135deg, #ffd700 0%, #00ff87 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:0.8rem; text-shadow: 0 0 10px rgba(0,255,135,0.25);">👑 역사적인 트레블 달성! 👑</h2>
             <p style="color:var(--text-light); font-size:1.05rem; line-height:1.6; margin-bottom:1rem;">
-                축하합니다! ${config.userTeamName}가 ${leagueYear} 시즌 **${config.name} + ${cupName} + ${aclName}**를 모두 제패하며 위대한 **트레블(3관왕)**을 완성했습니다!<br>
+                축하합니다! ${config.userTeamName}가 ${leagueYear} 시즌 <strong>${config.name} + ${cupName} + ${aclName}</strong>를 모두 제패하며 위대한 <strong>트레블(3관왕)</strong>을 완성했습니다!<br>
                 축구 역사에 영원히 기억될 대기록의 주인공이 되었습니다.<br>
                 <strong style="color: #ffd700; font-size: 1.05rem;">🎁 트레블 달성 보상: +10 FP</strong>
             </p>
             ${captainAwakenedMsg}
-            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 1.5rem;">
-                <button class="btn-open-pack" onclick="closeChampModal()" style="margin: 0; min-width: 170px;"><i class="fa-solid fa-flag"></i> 국대 대회 진행하기</button>
-            </div>
         `;
     } else if (isUserTeamChamp) {
         trophyContainer.innerHTML = `
-            <i class="fa-solid fa-trophy" style="font-size: 5rem; color:#ffd700; filter:drop-shadow(0 0 25px rgba(255,215,0,0.6)); margin-bottom:1.5rem; animation: float 3s ease-in-out infinite;"></i>
+            ${topNationalActionHtml}
+            <i class="fa-solid fa-trophy" style="font-size: 5rem; color:#ffd700; filter:drop-shadow(0 0 25px rgba(255,215,0,0.6)); margin-bottom:1.25rem; animation: float 3s ease-in-out infinite;"></i>
             <h2 style="font-size:1.8rem; font-weight:900; background:var(--gold-gradient); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:0.8rem;">🎉 ${config.seasonPrefix} 우승 달성! 🎉</h2>
             <p style="color:var(--text-light); font-size:1.05rem; line-height:1.6; margin-bottom:1rem;">
                 축하합니다! ${config.userTeamName}가 ${leagueYear} 시즌 ${config.name} 우승을 차지하여 역사적인 트로피를 들어올렸습니다!<br>
                 당신이 지휘한 스쿼드가 리그 정상의 주역으로 우뚝 섰습니다.
             </p>
             ${captainAwakenedMsg}
-            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 1.5rem;">
-                <button class="btn-open-pack" onclick="closeChampModal()" style="margin: 0; min-width: 170px;"><i class="fa-solid fa-flag"></i> 국대 대회 진행하기</button>
-            </div>
         `;
     } else {
         trophyContainer.innerHTML = `
-            <i class="fa-solid fa-ranking-star" style="font-size: 5rem; color:#b5c2d9; filter:drop-shadow(0 0 20px rgba(255,255,255,0.2)); margin-bottom:1.5rem; animation: float 3s ease-in-out infinite;"></i>
+            ${topNationalActionHtml}
+            <i class="fa-solid fa-ranking-star" style="font-size: 5rem; color:#b5c2d9; filter:drop-shadow(0 0 20px rgba(255,255,255,0.2)); margin-bottom:1.25rem; animation: float 3s ease-in-out infinite;"></i>
             <h2 style="font-size:1.8rem; font-weight:900; color:#cbd5e1; margin-bottom:0.8rem;">⚽ ${leagueYear} ${config.seasonPrefix} 종료 ⚽</h2>
-            <p style="color:var(--text-light); font-size:1.05rem; line-height:1.6; margin-bottom:1.8rem;">
-                ${config.userTeamName}가 최종 **${userTeamRank}위**로 시즌을 마쳤습니다.<br>
-                시즌 우승팀: **${champion.name}** (승점 ${champion.pts}점)<br>
+            <p style="color:var(--text-light); font-size:1.05rem; line-height:1.6; margin-bottom:0.5rem;">
+                ${config.userTeamName}가 최종 <strong>${userTeamRank}위</strong>로 시즌을 마쳤습니다.<br>
+                시즌 우승팀: <strong>${champion.name}</strong> (승점 ${champion.pts}점)<br>
                 아쉽지만 스쿼드를 더 강력하게 정비하여 다음 연도 시즌의 정상에 재도전하세요!
             </p>
-            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 0.5rem;">
-                <button class="btn-open-pack" onclick="closeChampModal()" style="margin: 0; min-width: 170px;"><i class="fa-solid fa-flag"></i> 국대 대회 진행하기</button>
-            </div>
         `;
     }
     
@@ -2523,7 +2525,7 @@ function checkSeasonChampion() {
 
 function closeChampModal() {
     const modal = document.getElementById('revealModal');
-    if (modal) modal.classList.remove('active');
+    if (modal) modal.classList.remove('active', 'season-end-modal');
     
     // Restore elements
     const card3d = document.getElementById('card3dWrapper');
@@ -2545,7 +2547,7 @@ function closeChampModal() {
 
 function closeChampModalAndSkipNational() {
     const modal = document.getElementById('revealModal');
-    if (modal) modal.classList.remove('active');
+    if (modal) modal.classList.remove('active', 'season-end-modal');
 
     // Restore elements
     const card3d = document.getElementById('card3dWrapper');

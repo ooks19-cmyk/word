@@ -226,3 +226,35 @@
         padding-top: 2rem;
     }
 }
+
+/* 리그 종료(시즌 마감) 모달 전용: 모바일/저해상도 스크롤 허용 및 상단 잘림 방지 */
+.reveal-modal.season-end-modal {
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    align-items: flex-start;
+    padding: 1rem 0.75rem 2rem;
+    box-sizing: border-box;
+}
+
+.reveal-modal.season-end-modal .reveal-stage {
+    height: auto;
+    min-height: 100%;
+    justify-content: flex-start;
+    padding: 0.5rem 0 1.5rem;
+}
+
+#squadChampCelebration {
+    width: min(100%, 440px);
+    margin: auto;
+    box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+    .reveal-modal.season-end-modal {
+        padding: 0.75rem 0.75rem 2.5rem;
+    }
+    #squadChampCelebration {
+        padding: 1.5rem 1.25rem !important;
+    }
+}
