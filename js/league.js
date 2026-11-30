@@ -963,6 +963,79 @@ function getTeamEmblemPath(teamId) {
     return mapping[teamId] || "";
 }
 
+const LEAGUE_DAILY_FREE_LIMIT = 10;
+const LEAGUE_DAILY_RP_EXTRA_LIMIT = 5;
+const LEAGUE_DAILY_MAX_LIMIT = LEAGUE_DAILY_FREE_LIMIT + LEAGUE_DAILY_RP_EXTRA_LIMIT;
+const LEAGUE_EXTRA_MATCH_RP_COST = 1;
+
+function getLeagueDailyMatchStatus(todayStr) {
+    const today = todayStr || new Date().toLocaleDateString('ko-KR');
+    const played = (typeof matchLastDate !== 'undefined' && matchLastDate === today)
+        ? (parseInt(matchTodayCount, 10) || 0)
+        : 0;
+    const freeRemaining = Math.max(0, LEAGUE_DAILY_FREE_LIMIT - played);
+    const extraUsed = Math.max(0, played - LEAGUE_DAILY_FREE_LIMIT);
+    const extraRemaining = Math.max(0, LEAGUE_DAILY_MAX_LIMIT - Math.max(played, LEAGUE_DAILY_FREE_LIMIT));
+    const totalRemaining = Math.max(0, LEAGUE_DAILY_MAX_LIMIT - played);
+    const currentRp = (typeof userRP !== 'undefined') ? (parseInt(userRP, 10) || 0) : 0;
+    return {
+        today,
+        played,
+        freeRemaining,
+        extraUsed,
+        extraRemaining,
+        totalRemaining,
+        needsRp: played >= LEAGUE_DAILY_FREE_LIMIT && played < LEAGUE_DAILY_MAX_LIMIT,
+        isMaxReached: played >= LEAGUE_DAILY_MAX_LIMIT,
+        currentRp
+    };
+}
+
+function updateLeagueMatchButtonsUI() {
+    const startBtn = document.getElementById('btnStartMatch');
+    const autoBtn = document.getElementById('btnAutoMatch');
+    const status = getLeagueDailyMatchStatus();
+    const isDev = (typeof isDeveloperMode !== 'undefined' && isDeveloperMode);
+
+    if (startBtn && !isMatchRunning) {
+        startBtn.disabled = false;
+        startBtn.style.cursor = 'pointer';
+        if (isDev || (!status.needsRp && !status.isMaxReached)) {
+            startBtn.innerHTML = `<i class="fa-solid fa-play" style="margin-right: 8px;"></i>경기 시작 (15초 소요)`;
+            startBtn.style.background = '';
+            startBtn.style.color = '';
+            startBtn.style.opacity = '';
+        } else if (status.needsRp) {
+            const nextExtraNum = status.extraUsed + 1;
+            startBtn.innerHTML = `<i class="fa-solid fa-bolt" style="margin-right: 8px; color: #ffd700;"></i>1 RP 소모하고 추가 경기 (${nextExtraNum}/${LEAGUE_DAILY_RP_EXTRA_LIMIT} · 보유 ${status.currentRp} RP)`;
+            startBtn.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
+            startBtn.style.color = '#fff';
+            startBtn.style.opacity = '1';
+        } else {
+            startBtn.innerHTML = `<i class="fa-solid fa-check-circle" style="margin-right: 8px; color: #00ff87;"></i>오늘의 리그 경기 완료 (10 + RP 5경기)`;
+            startBtn.style.background = 'rgba(255, 255, 255, 0.08)';
+            startBtn.style.color = 'var(--text-muted)';
+            startBtn.style.opacity = '0.75';
+        }
+    }
+
+    if (autoBtn && !isMatchRunning) {
+        if (isDev || (!status.needsRp && !status.isMaxReached)) {
+            autoBtn.innerHTML = `<i class="fa-solid fa-forward" style="margin-right: 8px;"></i>리그 자동 진행 (즉시 완료)`;
+            autoBtn.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+            autoBtn.style.opacity = '1';
+        } else if (status.needsRp) {
+            autoBtn.innerHTML = `<i class="fa-solid fa-forward" style="margin-right: 8px;"></i>RP 자동 진행 (경기당 1 RP · 잔여 ${status.extraRemaining}경기)`;
+            autoBtn.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
+            autoBtn.style.opacity = '1';
+        } else {
+            autoBtn.innerHTML = `<i class="fa-solid fa-check-circle" style="margin-right: 8px;"></i>오늘의 리그 경기 완료 (${LEAGUE_DAILY_MAX_LIMIT}/${LEAGUE_DAILY_MAX_LIMIT})`;
+            autoBtn.style.background = 'rgba(255, 255, 255, 0.08)';
+            autoBtn.style.opacity = '0.75';
+        }
+    }
+}
+
 function updateMatchPreviewBoard() {
     const config = getActiveLeagueConfig();
     
@@ -979,17 +1052,21 @@ function updateMatchPreviewBoard() {
     }
 
     // 오늘의 경기 진행 횟수 UI 업데이트
+    const dailyStatus = getLeagueDailyMatchStatus();
     const matchTodayCountValEl = document.getElementById('matchTodayCountVal');
     if (matchTodayCountValEl) {
-        const todayStr = new Date().toLocaleDateString('ko-KR');
-        const displayCount = (matchLastDate === todayStr) ? matchTodayCount : 0;
-        matchTodayCountValEl.innerText = displayCount;
+        matchTodayCountValEl.innerText = dailyStatus.played;
     }
 
     const matchRoundContainerEl = document.getElementById('matchRoundContainer');
     if (matchRoundContainerEl) {
-        matchRoundContainerEl.innerHTML = `라운드: <span id="matchRoundVal" onclick="promptCheckSeasonChampion()" style="cursor: pointer; display: inline-block; padding: 2px 4px;">${Math.min(leagueRound, config.totalRounds)}</span>/${config.totalRounds} | 오늘 경기: <span id="matchTodayCountVal">${(matchLastDate === new Date().toLocaleDateString('ko-KR')) ? matchTodayCount : 0}</span>/10`;
+        const extraBadgeHtml = dailyStatus.played < LEAGUE_DAILY_FREE_LIMIT
+            ? `<span style="color:#ffd700; font-size:0.74rem;">(RP +${LEAGUE_DAILY_RP_EXTRA_LIMIT} 가능)</span>`
+            : `<span style="color:${dailyStatus.isMaxReached ? '#94a3b8' : '#ffd700'}; font-weight:700; font-size:0.74rem;">(RP 추가 ${dailyStatus.extraUsed}/${LEAGUE_DAILY_RP_EXTRA_LIMIT})</span>`;
+        matchRoundContainerEl.innerHTML = `라운드: <span id="matchRoundVal" onclick="promptCheckSeasonChampion()" style="cursor: pointer; display: inline-block; padding: 2px 4px;">${Math.min(leagueRound, config.totalRounds)}</span>/${config.totalRounds} | 오늘 경기: <span id="matchTodayCountVal">${dailyStatus.played}</span>/${LEAGUE_DAILY_FREE_LIMIT} ${extraBadgeHtml}`;
     }
+
+    updateLeagueMatchButtonsUI();
 
     if (leagueRound > config.totalRounds) {
         // Season completed
@@ -1157,8 +1234,44 @@ function startLeagueAutoSimulation() {
         showToast("시즌이 종료되었습니다. 우측 상단의 '시즌 리셋'을 진행해주세요!");
         return;
     }
-    
-    const inputVal = prompt("몇 경기를 자동 진행할까요?", "10");
+
+    const todayStr = new Date().toLocaleDateString('ko-KR');
+    // 날짜가 변경되었을 경우 오늘의 경기 진행수 초기화
+    if (matchLastDate !== todayStr) {
+        matchTodayCount = 0;
+        try { localStorage.setItem('fc_star_match_today_count', '0'); } catch (e) {}
+    }
+
+    const isDev = (typeof isDeveloperMode !== 'undefined' && isDeveloperMode);
+    if (!isDev) {
+        if (matchTodayCount >= LEAGUE_DAILY_MAX_LIMIT) {
+            showToast(`⚠️ 오늘의 리그 경기(기본 ${LEAGUE_DAILY_FREE_LIMIT}경기 + RP 추가 ${LEAGUE_DAILY_RP_EXTRA_LIMIT}경기)를 모두 완료했습니다! 내일 다시 도전해 주세요.`);
+            return;
+        }
+        if (matchTodayCount >= LEAGUE_DAILY_FREE_LIMIT) {
+            const curRp = (typeof userRP !== 'undefined') ? (parseInt(userRP, 10) || 0) : 0;
+            if (curRp < LEAGUE_EXTRA_MATCH_RP_COST) {
+                showToast(`⚠️ 오늘의 무료 ${LEAGUE_DAILY_FREE_LIMIT}경기를 완료했습니다! 추가 경기는 게임당 ${LEAGUE_EXTRA_MATCH_RP_COST} RP가 필요합니다. (보유: ${curRp} RP)`);
+                return;
+            }
+        }
+    }
+
+    let promptMsg = "몇 경기를 자동 진행할까요?";
+    let defaultRoundsStr = "10";
+    if (!isDev && matchTodayCount >= LEAGUE_DAILY_FREE_LIMIT) {
+        const extraLeft = LEAGUE_DAILY_MAX_LIMIT - matchTodayCount;
+        const curRp = (typeof userRP !== 'undefined') ? (parseInt(userRP, 10) || 0) : 0;
+        const maxAffordable = Math.min(extraLeft, Math.floor(curRp / LEAGUE_EXTRA_MATCH_RP_COST));
+        promptMsg = `무료 ${LEAGUE_DAILY_FREE_LIMIT}경기를 완료했습니다. RP를 소모해 몇 경기를 추가 자동 진행할까요?\n(경기당 ${LEAGUE_EXTRA_MATCH_RP_COST} RP · 최대 ${extraLeft}경기 가능 · 보유 ${curRp} RP)`;
+        defaultRoundsStr = String(maxAffordable);
+    } else if (!isDev) {
+        const freeLeft = LEAGUE_DAILY_FREE_LIMIT - matchTodayCount;
+        promptMsg = `몇 경기를 자동 진행할까요?\n(무료 잔여: ${freeLeft}경기 · 초과 시 경기당 ${LEAGUE_EXTRA_MATCH_RP_COST} RP로 최대 ${LEAGUE_DAILY_RP_EXTRA_LIMIT}경기 추가 가능)`;
+        defaultRoundsStr = String(freeLeft);
+    }
+
+    const inputVal = prompt(promptMsg, defaultRoundsStr);
     if (inputVal === null) return;
     
     const roundsToSimulate = parseInt(inputVal, 10);
@@ -1171,14 +1284,8 @@ function startLeagueAutoSimulation() {
     let wins = 0;
     let draws = 0;
     let losses = 0;
-    
-    const todayStr = new Date().toLocaleDateString('ko-KR');
-    
-    // 날짜가 변경되었을 경우 오늘의 경기 진행수 초기화
-    if (matchLastDate !== todayStr) {
-        matchTodayCount = 0;
-        localStorage.setItem('fc_star_match_today_count', '0');
-    }
+    let rpSpentCount = 0;
+    let rpExtraApproved = false;
     
     for (let i = 0; i < roundsToSimulate; i++) {
         if (leagueRound > config.totalRounds) {
@@ -1233,10 +1340,32 @@ function startLeagueAutoSimulation() {
             }
         }
         
-        // 일일 경기 제한 검사 (개발자 모드 아닐 시)
-        if (!isDeveloperMode && matchTodayCount >= 10) {
-            alert(`⚠️ 하루 최대 10경기 진행 제한에 도달하여 자동진행이 중단되었습니다.\n진행된 경기: ${simulatedCount}경기 (${wins}승 ${draws}무 ${losses}패)\n내일 다시 도전해 주세요!`);
-            break;
+        // 일일 경기 제한 검사 (개발자 모드 아닐 시 기본 10경기 + RP 소모 추가 최대 5경기)
+        if (!isDev) {
+            if (matchTodayCount >= LEAGUE_DAILY_MAX_LIMIT) {
+                alert(`⚠️ 하루 최대 ${LEAGUE_DAILY_MAX_LIMIT}경기(기본 ${LEAGUE_DAILY_FREE_LIMIT}경기 + RP 추가 ${LEAGUE_DAILY_RP_EXTRA_LIMIT}경기) 제한에 도달하여 자동진행이 중단되었습니다.\n진행된 경기: ${simulatedCount}경기 (${wins}승 ${draws}무 ${losses}패)${rpSpentCount > 0 ? `\n소모 RP: ${rpSpentCount} RP` : ''}\n내일 다시 도전해 주세요!`);
+                break;
+            }
+            if (matchTodayCount >= LEAGUE_DAILY_FREE_LIMIT) {
+                const curRp = (typeof userRP !== 'undefined') ? (parseInt(userRP, 10) || 0) : 0;
+                if (curRp < LEAGUE_EXTRA_MATCH_RP_COST) {
+                    alert(`⚠️ RP가 부족하여 추가 자동진행이 중단되었습니다. (보유: ${curRp} RP / 경기당 ${LEAGUE_EXTRA_MATCH_RP_COST} RP 필요)\n진행된 경기: ${simulatedCount}경기 (${wins}승 ${draws}무 ${losses}패)${rpSpentCount > 0 ? `\n소모 RP: ${rpSpentCount} RP` : ''}`);
+                    break;
+                }
+                if (!rpExtraApproved) {
+                    const remainingReq = roundsToSimulate - i;
+                    const remainingSeason = Math.max(0, config.totalRounds - leagueRound + 1);
+                    const remainingExtraCap = LEAGUE_DAILY_MAX_LIMIT - matchTodayCount;
+                    const plannedExtra = Math.min(remainingReq, remainingSeason, remainingExtraCap, Math.floor(curRp / LEAGUE_EXTRA_MATCH_RP_COST));
+                    if (plannedExtra <= 0) break;
+                    if (!confirm(`무료 ${LEAGUE_DAILY_FREE_LIMIT}경기를 완료했습니다.\n경기당 ${LEAGUE_EXTRA_MATCH_RP_COST} RP를 소모하여 추가 ${plannedExtra}경기(최대 ${plannedExtra * LEAGUE_EXTRA_MATCH_RP_COST} RP 소모 / 보유 ${curRp} RP)를 진행할까요?`)) {
+                        break;
+                    }
+                    rpExtraApproved = true;
+                }
+                userRP = Math.max(0, curRp - LEAGUE_EXTRA_MATCH_RP_COST);
+                rpSpentCount += LEAGUE_EXTRA_MATCH_RP_COST;
+            }
         }
         
         // 1. 플레이어 팀 OVR 동기화
@@ -1443,6 +1572,7 @@ function startLeagueAutoSimulation() {
             localStorage.setItem('fc_star_match_last_date', matchLastDate);
             localStorage.setItem('fc_star_match_today_count', matchTodayCount.toString());
             localStorage.setItem('fc_star_user_points', userPoints.toString());
+            if (typeof userRP !== 'undefined') localStorage.setItem('fc_star_user_rp', userRP.toString());
         } catch(e) {
             console.warn("Saving standing failed", e);
         }
@@ -1462,6 +1592,7 @@ function startLeagueAutoSimulation() {
         document.getElementById('sbTimeDisplay').innerText = "대기";
         
         if (leagueRound > config.totalRounds) {
+            updateLeagueMatchButtonsUI();
             setTimeout(() => {
                 checkSeasonChampion();
             }, 500);
@@ -1469,9 +1600,9 @@ function startLeagueAutoSimulation() {
             updateMatchPreviewBoard();
         }
         
-        saveUserProgress();
+        saveUserProgress(rpSpentCount > 0);
         
-        alert(`🏆 ${config.name} 자동 진행이 완료되었습니다!\n\n▶ 진행 경기: ${simulatedCount}경기\n▶ 결과: ${wins}승 ${draws}무 ${losses}패\n▶ 현재 라운드: ${leagueRound > config.totalRounds ? '시즌 종료' : leagueRound + '라운드'}`);
+        alert(`🏆 ${config.name} 자동 진행이 완료되었습니다!\n\n▶ 진행 경기: ${simulatedCount}경기\n▶ 결과: ${wins}승 ${draws}무 ${losses}패${rpSpentCount > 0 ? `\n▶ 소모 RP: ${rpSpentCount} RP (잔여: ${typeof userRP !== 'undefined' ? userRP : 0} RP)` : ''}\n▶ 현재 라운드: ${leagueRound > config.totalRounds ? '시즌 종료' : leagueRound + '라운드'}`);
     }
 }
 
@@ -1532,10 +1663,32 @@ function startMatchSimulation() {
         localStorage.setItem('fc_star_match_today_count', '0');
     }
     
-    // 일 단위 경기 진행 제한 체크 (개발자 모드 아닐 시 하루 10경기만 가능)
-    if (!isDeveloperMode && matchTodayCount >= 10) {
-        showToast("⚠️ 경기는 하루에 최대 10경기만 진행할 수 있습니다! 내일 다시 도전해 주세요.");
-        return;
+    // 일 단위 경기 진행 제한 체크 (개발자 모드 아닐 시 기본 10경기 + RP 소모 추가 최대 5경기)
+    let usedRpExtraMatch = false;
+    if (!isDeveloperMode) {
+        if (matchTodayCount >= LEAGUE_DAILY_MAX_LIMIT) {
+            showToast(`⚠️ 오늘의 리그 경기(기본 ${LEAGUE_DAILY_FREE_LIMIT}경기 + RP 추가 ${LEAGUE_DAILY_RP_EXTRA_LIMIT}경기)를 모두 완료했습니다! 내일 다시 도전해 주세요.`);
+            return;
+        }
+        if (matchTodayCount >= LEAGUE_DAILY_FREE_LIMIT) {
+            const curRp = (typeof userRP !== 'undefined') ? (parseInt(userRP, 10) || 0) : 0;
+            if (curRp < LEAGUE_EXTRA_MATCH_RP_COST) {
+                showToast(`⚠️ 오늘의 무료 ${LEAGUE_DAILY_FREE_LIMIT}경기를 완료했습니다! 추가 경기는 게임당 ${LEAGUE_EXTRA_MATCH_RP_COST} RP가 필요합니다. (보유: ${curRp} RP / 추가 잔여: ${LEAGUE_DAILY_MAX_LIMIT - matchTodayCount}경기)`);
+                return;
+            }
+            const extraNum = matchTodayCount - LEAGUE_DAILY_FREE_LIMIT + 1;
+            const confirmed = confirm(`무료 ${LEAGUE_DAILY_FREE_LIMIT}경기를 모두 완료했습니다.\n${LEAGUE_EXTRA_MATCH_RP_COST} RP를 소모하여 오늘의 추가 경기(${extraNum}/${LEAGUE_DAILY_RP_EXTRA_LIMIT})를 진행할까요?\n(현재 보유: ${curRp} RP → 차감 후: ${curRp - LEAGUE_EXTRA_MATCH_RP_COST} RP)`);
+            if (!confirmed) return;
+
+            userRP = Math.max(0, curRp - LEAGUE_EXTRA_MATCH_RP_COST);
+            usedRpExtraMatch = true;
+            try {
+                localStorage.setItem('fc_star_user_rp', userRP.toString());
+            } catch (e) {}
+            if (typeof renderUserPoints === 'function') renderUserPoints();
+            if (typeof saveUserProgress === 'function') saveUserProgress(true);
+            showToast(`⚡ ${LEAGUE_EXTRA_MATCH_RP_COST} RP를 소모하여 추가 리그 경기(${extraNum}/${LEAGUE_DAILY_RP_EXTRA_LIMIT})를 시작합니다! (잔여: ${userRP} RP)`);
+        }
     }
     
     // Ensure User Team stats are synchronized
@@ -2219,6 +2372,7 @@ function startMatchSimulation() {
                 startBtn.style.color = '';
                 startBtn.style.cursor = '';
             }
+            updateLeagueMatchButtonsUI();
             
             // Check season completion celebrating
             if (leagueRound > config.totalRounds) {
@@ -2229,12 +2383,20 @@ function startMatchSimulation() {
                 // Update match preview for next round
                 setTimeout(() => {
                     updateMatchPreviewBoard();
-                    showToast(`🏆 경기 완료! (하루 최대 10경기 제한)`);
+                    if (usedRpExtraMatch) {
+                        const extraDone = Math.max(0, matchTodayCount - LEAGUE_DAILY_FREE_LIMIT);
+                        const extraLeft = Math.max(0, LEAGUE_DAILY_MAX_LIMIT - matchTodayCount);
+                        showToast(`🏆 추가 경기 완료! (RP 추가 ${extraDone}/${LEAGUE_DAILY_RP_EXTRA_LIMIT} · 잔여 ${extraLeft}경기)`);
+                    } else if (matchTodayCount >= LEAGUE_DAILY_FREE_LIMIT) {
+                        showToast(`🏆 오늘 무료 ${LEAGUE_DAILY_FREE_LIMIT}경기 완료! (${LEAGUE_EXTRA_MATCH_RP_COST} RP로 최대 ${LEAGUE_DAILY_RP_EXTRA_LIMIT}경기 추가 가능)`);
+                    } else {
+                        showToast(`🏆 경기 완료! (오늘 ${matchTodayCount}/${LEAGUE_DAILY_FREE_LIMIT}경기 · RP 추가 +${LEAGUE_DAILY_RP_EXTRA_LIMIT} 가능)`);
+                    }
                 }, 2000);
             }
             
             // Auto-save progress
-            saveUserProgress();
+            saveUserProgress(usedRpExtraMatch);
         }
         
         tickIdx++;

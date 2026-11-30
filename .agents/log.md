@@ -64,6 +64,49 @@ graph TD
 * **검증 결과**: 관련 JS 모듈 전수 열람 및 교차 확인 완료.
 * **최종 상태**: 완료
 
+### ⭐ 'S호나우두' · 'S호나우지뉴' 슈퍼(super) 등급 선수 카드 2종 등록 (OVR 95, BRAZIL) 및 CSV·PWA 동기화 (2026-11-30)
+* **날짜·시간**: 2026-11-30 17:05 (KST)
+* **요청 요약**:
+  - 슈퍼 호나우두(`super_ronaldo_nazario`, OVR 95) 및 슈퍼 호나우지뉴(`super_ronaldinho`, OVR 95) 신규 추가 (기존 WebP 이미지 사용, 브라질 국대 표기).
+* **수행 내용**:
+  1. **신규 슈퍼 카드 2종 등록 및 동일 선수 통합 키 연결 (`player_data.js`)**:
+     - `super_ronaldo_nazario`: `S호나우두`, `super`, OVR `95`, `ST`, `Brazil`, `BRAZIL`, `player2/호나우두.webp`, `PAC 98, SHO 97, PAS 85, DRI 96, DEF 41, PHY 87` (기존 `ronaldo_nazario`와 `playerKey: "ronaldo_nazario"`, `recordName: "호나우두"` 통합).
+     - `super_ronaldinho`: `S호나우지뉴`, `super`, OVR `95`, `LW`, `Brazil`, `BRAZIL`, `player2/호나우지뉴.webp`, `PAC 95, SHO 93, PAS 96, DRI 98, DEF 45, PHY 83` (기존 `ronaldinho`와 `playerKey: "ronaldinho"`, `recordName: "호나우지뉴"` 통합).
+  2. **테스트·CSV·PWA 캐시 동기화 (`tests/canonical_player_identity.test.cjs`, `선수데이터.csv`, `index.html`, `sw.js`)**:
+     - `tests/canonical_player_identity.test.cjs`에 두 선수의 통합 ID/기록명 및 카드명 단언 추가.
+     - `convert_js_to_csv.py`로 `선수데이터.csv` 123명(124행) 동기화 완료.
+     - `index.html`: `player_data.js?v=2.17` 상향, `sw.js`: `CACHE_NAME = 'fc-star-v502'` 상향 (`IMAGE_CACHE_NAME` 유지).
+* **변경 파일**: `player_data.js`, `tests/canonical_player_identity.test.cjs`, `선수데이터.csv`, `index.html`, `sw.js`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**:
+  - `node --check player_data.js sw.js` Syntax OK.
+  - 123종 전체 카드 이미지 실재 및 `.webp` 규격 검사 통과 (누락 0건, 비WebP 0건).
+  - `선수데이터.csv` 124행(123명) 및 두 카드 OVR 95·6대 스탯 일치 확인.
+  - 전체 회귀 테스트 8종(`league_daily_rp_extra`, `squad_bench`, `canonical_player_identity`, `cloud_save_throttle`, `achievements_reconciliation`, `position_match_goal_bonus`, `market_mode`, `quiz_subjective`) 100% ALL PASS.
+  - `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (사용자 확인 및 깃 커밋·푸시 대기)
+
+### ⚡ 리그 일일 RP 추가 경기(기본 10경기 + 1 RP/경기 최대 5경기 추가) 구현 및 검증 (2026-11-30)
+* **날짜·시간**: 2026-11-30 16:59 (KST)
+* **요청 요약**:
+  - 리그 하루 기본 진행 10경기를 넘긴 뒤에도 RP(경기당 1 RP)를 소모해 최대 5경기(총 15경기/일)까지 추가 진행 가능하도록 구현.
+* **수행 내용**:
+  1. **일일 무료/RP 추가 한도 및 버튼 UI (`js/league.js`, `index.html`)**:
+     - `LEAGUE_DAILY_FREE_LIMIT = 10`, `LEAGUE_DAILY_RP_EXTRA_LIMIT = 5`, `LEAGUE_DAILY_MAX_LIMIT = 15`, `LEAGUE_EXTRA_MATCH_RP_COST = 1` 상수 및 `getLeagueDailyMatchStatus()`, `updateLeagueMatchButtonsUI()` 구현.
+     - `updateMatchPreviewBoard()` 및 `#matchRoundContainer`, `#btnStartMatch`, `#btnAutoMatch`에 무료 잔여/RP 추가(0/5~5/5)·보유 RP 상태 실시간 표시.
+  2. **실시간 경기 및 자동 진행 RP 차감·가드 (`js/league.js`)**:
+     - `startMatchSimulation()`: 10경기 완료 후 11~15경기 진행 시 보유 RP(≥1) 검증 및 확인 모달 후 1 RP 차감, `fc_star_user_rp` 저장 및 즉시 클라우드 저장(`saveUserProgress(true)`) 수행 (15경기 도달 시 다음 날까지 차단).
+     - `startLeagueAutoSimulation()`: 프롬프트 전 날짜 롤오버/잔여 RP 검사, 무료→RP 구간 자동 경계 확인(`confirm`), 보유 RP 및 15경기 상한 안전 캡 적용, 최종 라운드 FA컵/챔스 미완료 차단 시 RP 미차감 보장.
+  3. **PWA 캐시 및 단위 테스트 (`index.html`, `sw.js`, `tests/league_daily_rp_extra.test.cjs`)**:
+     - `index.html`: `#matchRoundContainer` 기본 문구 및 `js/league.js?v=6.1` 상향.
+     - `sw.js`: `CACHE_NAME = 'fc-star-v501'` 상향 (`IMAGE_CACHE_NAME` 유지).
+     - `tests/league_daily_rp_extra.test.cjs`: 일일 상태/날짜 초기화, 실시간 경기 RP 검증·취소·차감·15경기 상한, 자동 진행 경계/부분 RP/FA컵 잠금, UI 동적 갱신 테스트 신설.
+* **변경 파일**: `js/league.js`, `index.html`, `sw.js`, `tests/league_daily_rp_extra.test.cjs`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**:
+  - `node --check js/league.js sw.js` Syntax OK.
+  - `tests/league_daily_rp_extra.test.cjs` 및 기존 회귀 테스트 7종 총 8종 100% ALL PASS.
+  - `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (사용자 확인 및 깃 커밋·푸시 대기)
+
 ### 📚 12월 신규 영단어 8개 세트(240단어, 페이지당 15단어·세트당 30단어) 등록 및 PWA 캐시(v500) 동기화 (2026-11-29)
 * **날짜·시간**: 2026-11-29 11:21 (KST)
 * **요청 요약**:

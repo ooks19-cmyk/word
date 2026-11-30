@@ -1,4 +1,26 @@
 ## 현재 작업
+- 목표: 신규 슈퍼(super) 등급 선수 카드 2종 'S호나우두' (`super_ronaldo_nazario`, OVR 95, ST, BRAZIL) 및 'S호나우지뉴' (`super_ronaldinho`, OVR 95, LW, BRAZIL) 등록, 동일 선수 통합 키 연결 및 CSV/PWA 캐시 동기화
+- 상태: 완료
+- 주요 변경 및 검증 결과:
+  1. `player_data.js`:
+     - `super_ronaldo_nazario` (`S호나우두`, `super`, OVR `95`, `ST`, `Brazil`, `BRAZIL`, `player2/호나우두.webp`, `PAC 98, SHO 97, PAS 85, DRI 96, DEF 41, PHY 87`) 등록 및 `ronaldo_nazario`와 `playerKey: "ronaldo_nazario"`, `recordName: "호나우두"` 통합 연결.
+     - `super_ronaldinho` (`S호나우지뉴`, `super`, OVR `95`, `LW`, `Brazil`, `BRAZIL`, `player2/호나우지뉴.webp`, `PAC 95, SHO 93, PAS 96, DRI 98, DEF 45, PHY 83`) 등록 및 `ronaldinho`와 `playerKey: "ronaldinho"`, `recordName: "호나우지뉴"` 통합 연결.
+  2. `tests/canonical_player_identity.test.cjs`: `ronaldo_nazario`/`super_ronaldo_nazario`, `ronaldinho`/`super_ronaldinho` 통합 그룹 및 카드명 검증 추가.
+  3. `index.html`, `sw.js`, `선수데이터.csv`: `player_data.js?v=2.17`, `CACHE_NAME = 'fc-star-v502'`, `convert_js_to_csv.py` 123명(124행) 동기화 완료.
+  4. 검증: JS 구문 검사 PASS, 전체 123장 이미지 WebP 및 파일 실재 검사 PASS(누락 0건), 전체 회귀 테스트 8종 100% ALL PASS, `git diff --check` 결함 0건.
+- 다음 단계: 완료 보고 (사용자 확인 및 깃 커밋·푸시 대기)
+
+## 이전 작업
+- 목표: 리그 하루 경기 제한 개편(기본 10경기 + 1 RP 소모로 최대 5경기 추가, 총 최대 15경기/일) 및 UI·클라우드 동기화·단위 테스트 구현
+- 상태: 완료
+- 주요 변경 및 검증 결과:
+  1. `js/league.js`: `LEAGUE_DAILY_FREE_LIMIT = 10`, `LEAGUE_DAILY_RP_EXTRA_LIMIT = 5`, `LEAGUE_DAILY_MAX_LIMIT = 15`, `LEAGUE_EXTRA_MATCH_RP_COST = 1` 상수 및 `getLeagueDailyMatchStatus()` / `updateLeagueMatchButtonsUI()` 추가.
+  2. 실시간 단일 경기(`startMatchSimulation`) 및 자동 진행(`startLeagueAutoSimulation`) 모두 11~15번째 경기 진입 시 확인(`confirm`) 후 경기당 `1 RP` 차감, `fc_star_user_rp` 저장 및 즉시 클라우드 저장(`saveUserProgress(true)`) 연동 (16경기째 차단, 최종 라운드 FA컵·챔스 잠금 시 RP 미소모, 날짜 변경 시 자동 초기화, 개발자 모드 무제한 유지).
+  3. `updateMatchPreviewBoard()`, `#matchRoundContainer`, `#btnStartMatch`, `#btnAutoMatch`, `index.html`(`js/league.js?v=6.1`), `sw.js`(`CACHE_NAME = 'fc-star-v501'`) UI 및 캐시 동기화 완료.
+  4. `tests/league_daily_rp_extra.test.cjs` 신설 및 전체 회귀·단위 테스트 8종 100% ALL PASS, `node --check` PASS, `git diff --check` 결함 0건.
+- 다음 단계: 완료 보고 (사용자 확인 및 깃 커밋·푸시 대기)
+
+## 이전 작업
 - 목표: `WORD` 폴더 신규 12월 교재 단어 이미지 8개 세트(세트당 30단어 · 페이지당 15단어, 총 240단어: `261129`~`261222`) `quiz_data.js` 등록, 스킬·스케줄 가이드(`SKILL.md`·`quiz_vocabulary_schedule.md`) 및 PWA 캐시(`v500`) 동기화
 - 상태: 완료
 - 주요 변경 및 검증 결과:

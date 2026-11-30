@@ -2362,6 +2362,8 @@ const CARDS_DATABASE = {
     "ronaldo_nazario": {
         id: "ronaldo_nazario",
         name: "호나우두",
+        playerKey: "ronaldo_nazario",
+        recordName: "호나우두",
         rating: 92,
         position: "ST",
         nation: "Brazil",
@@ -2868,6 +2870,8 @@ const CARDS_DATABASE = {
     "ronaldinho": {
         id: "ronaldinho",
         name: "호나우지뉴",
+        playerKey: "ronaldinho",
+        recordName: "호나우지뉴",
         rating: 92,
         position: "LW",
         nation: "Brazil",
@@ -3096,6 +3100,60 @@ const CARDS_DATABASE = {
             dri: 92,
             def: 94,
             phy: 89
+        }
+    },
+    "super_ronaldo_nazario": {
+        id: "super_ronaldo_nazario",
+        name: "S호나우두",
+        playerKey: "ronaldo_nazario",
+        recordName: "호나우두",
+        rating: 95,
+        position: "ST",
+        nation: "Brazil",
+        nationFlag: "https://flagcdn.com/w40/br.png",
+        club: "BRAZIL",
+        image: "player2/호나우두.webp",
+        rarity: "super",
+        description: "전설을 초월한 궁극의 축구 황제이자 '일 페노메노(El Fenómeno)', 슈퍼 호나우두(S호나우두)입니다. 수비진을 순식간에 무너뜨리는 경이로운 폭발력과 환상적인 헛다리 드리블, 골키퍼마저 무력화시키는 완벽한 골 결정력으로 2002 월드컵 정상을 지배한 축구 역사상 최강의 스트라이커입니다.",
+        theme: {
+            primary: "#14002e",
+            secondary: "#ff007f",
+            glow: "#00f2fe"
+        },
+        stats: {
+            pac: 98,
+            sho: 97,
+            pas: 85,
+            dri: 96,
+            def: 41,
+            phy: 87
+        }
+    },
+    "super_ronaldinho": {
+        id: "super_ronaldinho",
+        name: "S호나우지뉴",
+        playerKey: "ronaldinho",
+        recordName: "호나우지뉴",
+        rating: 95,
+        position: "LW",
+        nation: "Brazil",
+        nationFlag: "https://flagcdn.com/w40/br.png",
+        club: "BRAZIL",
+        image: "player2/호나우지뉴.webp",
+        rarity: "super",
+        description: "전설을 초월한 그라운드의 궁극의 마술사, 슈퍼 호나우지뉴(S호나우지뉴)입니다. 누구도 예측할 수 없는 신기에 가까운 삼바 드리블과 마법 같은 노룩 패스, 환상적인 프리킥과 창조적인 플레이메이킹으로 전 세계를 매료시킨 브라질 역대 최고의 판타지스타입니다.",
+        theme: {
+            primary: "#14002e",
+            secondary: "#ff007f",
+            glow: "#00f2fe"
+        },
+        stats: {
+            pac: 95,
+            sho: 93,
+            pas: 96,
+            dri: 98,
+            def: 45,
+            phy: 83
         }
     }
 };

@@ -110,7 +110,9 @@ function createBaseContext(extra = {}) {
         { ids: ['kaoru_mitoma', 'kaoru_mitoma_L'], canonicalId: 'kaoru_mitoma', recordName: '미토마' },
         { ids: ['lee_jae_sung', 'lee_jae_sung_L'], canonicalId: 'lee_jae_sung', recordName: '이재성' },
         { ids: ['hwang_in_beom', 'hwang_in_beom_L'], canonicalId: 'hwang_in_beom', recordName: '황인범' },
-        { ids: ['lee_kang_in', 'super_lee_kang_in'], canonicalId: 'lee_kang_in', recordName: '이강인' }
+        { ids: ['lee_kang_in', 'super_lee_kang_in'], canonicalId: 'lee_kang_in', recordName: '이강인' },
+        { ids: ['ronaldo_nazario', 'super_ronaldo_nazario'], canonicalId: 'ronaldo_nazario', recordName: '호나우두' },
+        { ids: ['ronaldinho', 'super_ronaldinho'], canonicalId: 'ronaldinho', recordName: '호나우지뉴' }
     ];
 
     // Option A: Card display names remain unchanged
@@ -119,6 +121,8 @@ function createBaseContext(extra = {}) {
     assert.strictEqual(context.CARDS_DATABASE.lee_dong_gook_99.name, '이동국99');
     assert.strictEqual(context.CARDS_DATABASE.super_kaka.name, 'S카카');
     assert.strictEqual(context.CARDS_DATABASE.super_lee_kang_in.name, 'S이강인');
+    assert.strictEqual(context.CARDS_DATABASE.super_ronaldo_nazario.name, 'S호나우두');
+    assert.strictEqual(context.CARDS_DATABASE.super_ronaldinho.name, 'S호나우지뉴');
 
     for (const g of groups) {
         for (const id of g.ids) {
