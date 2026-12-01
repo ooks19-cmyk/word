@@ -141,6 +141,9 @@ const dbService = {
                     throw new Error("존재하지 않는 아이디입니다.");
                 }
                 const userData = doc.data();
+                if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+                    TrafficLogger.recordFirestoreRead(serverOnly ? 'login_server' : 'login', 1, userData, !!(doc.metadata && doc.metadata.fromCache));
+                }
                 if (userData.password !== password) {
                     throw new Error("비밀번호가 올바르지 않습니다.");
                 }
@@ -290,10 +293,14 @@ const dbService = {
                 }
                 
                 const newTimestamp = new Date().toISOString();
-                await docRef.update({
+                const updatePayload = {
                     ...cleanData,
                     updatedAt: newTimestamp
-                });
+                };
+                if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+                    TrafficLogger.recordFirestoreWrite('saveProgress', updatePayload);
+                }
+                await docRef.update(updatePayload);
                 
                 if (typeof window.lastSyncedUpdatedAt !== 'undefined') {
                     window.lastSyncedUpdatedAt = newTimestamp;
@@ -331,7 +338,11 @@ const dbService = {
             try {
                 const docRef = this.firestore.collection('fc_star_users').doc(normalizedId);
                 const doc = await this._safeGetDoc(docRef);
-                return doc.exists ? doc.data() : null;
+                const data = doc.exists ? doc.data() : null;
+                if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+                    TrafficLogger.recordFirestoreRead('getUserData', doc.exists ? 1 : 0, data, !!(doc.metadata && doc.metadata.fromCache));
+                }
+                return data;
             } catch (error) {
                 console.error("Firebase 유저 조회 실패:", error);
                 throw new Error("network_error");
@@ -351,6 +362,9 @@ const dbService = {
                 snapshot.forEach(doc => {
                     list.push(doc.data());
                 });
+                if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+                    TrafficLogger.recordFirestoreRead('fetchRankings', list.length, list, !!(snapshot.metadata && snapshot.metadata.fromCache));
+                }
                 return list;
             } catch (error) {
                 console.error("Firebase 유저 리스트 수집 실패:", error);
@@ -414,9 +428,11 @@ const dbService = {
             if (this.isFirebase) {
                 // Firebase DB 조회: 필드 누락으로 인한 문서 유실 방지를 위해 전체 조회 후 JS 단에서 정렬함
                 const snapshot = await this.firestore.collection('fc_star_users').get();
+                const rawListForLog = [];
                 snapshot.forEach(doc => {
                     const data = doc.data();
                     if (data) {
+                        rawListForLog.push(data);
                         // 문서 ID(doc.id)가 계정 ID(normalizedId) 역할을 하므로, data.id가 누락되었을 시 보정
                         const rawId = data.id || doc.id || "";
                         const userId = rawId.trim().toLowerCase();
@@ -426,6 +442,9 @@ const dbService = {
                         }
                     }
                 });
+                if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+                    TrafficLogger.recordFirestoreRead('fetchFriendlyOpponents', snapshot.size, rawListForLog, !!(snapshot.metadata && snapshot.metadata.fromCache));
+                }
                 
                 // JS단에서 안전하게 최신 updatedAt 순으로 퀵 정렬 (누락 필드가 있어도 드롭되지 않고 0으로 치환)
                 loadedList.sort((a, b) => safeGetDate(b.updatedAt) - safeGetDate(a.updatedAt));
@@ -608,6 +627,9 @@ const dbService = {
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
             };
             
+            if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+                TrafficLogger.recordFirestoreWrite('pvp_create', roomData);
+            }
             await this.firestore.collection('fc_star_rooms').doc(roomId).set(roomData);
             console.log(`[PvP] 🟢 방 생성 완료: ${roomId}`);
             return roomData;
@@ -650,13 +672,17 @@ const dbService = {
                 strikerStyles: cleanUndefined(squadData.strikerStyles || null)
             };
             
-            await docRef.update({
+            const joinPayload = {
                 status: "ready",
                 guest: guestData,
                 guestReady: false,
                 guestRematchReady: false,
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
+            };
+            if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+                TrafficLogger.recordFirestoreWrite('pvp_join', joinPayload);
+            }
+            await docRef.update(joinPayload);
             
             console.log(`[PvP] 🟢 방 참가 완료: ${roomId}`);
             return guestData;
@@ -767,6 +793,9 @@ const dbService = {
         if (!this.isFirebase || !this.firestore) return;
         try {
             const cleanState = cleanUndefined(matchState);
+            if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+                TrafficLogger.recordFirestoreWrite('pvp_matchState', cleanState);
+            }
             await this.firestore.collection('fc_star_rooms').doc(roomId).update({
                 matchState: cleanState,
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp()

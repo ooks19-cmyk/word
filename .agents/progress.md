@@ -1,4 +1,15 @@
 ## 현재 작업
+- 목표: 로컬 전용 데이터 사용량·캐시 진단 로거(`js/traffic_logger.js`) 구현 및 Service Worker·Firestore·외부 CDN·TTS·절약모드 계측 연동
+- 상태: 완료
+- 주요 변경 및 검증 결과:
+  1. `js/traffic_logger.js`: 로컬 스토리지(`fc_star_traffic_log_v1`) 전용 트래픽 로거 신설 (`sw.js` `SW_TRAFFIC_LOG`, `PerformanceObserver('resource')`, Firestore 송수신/상위 필드, 절약모드 상태 전환 및 차단, 친구 캐시 오류, TTS 로컬/네트워크 음성 구분 계측, 시간당 MB 추정, 리포트 복사/JSON 저장/초기화).
+  2. `sw.js`: `ASSETS`에 `./js/traffic_logger.js` 추가, `CACHE_NAME = 'fc-star-v503'` 상향, `cacheFirst`·`networkFirst` 응답 지연 없이 캐시 히트 vs 실제 다운로드 바이트를 `postMessage`로 보고.
+  3. 계측 훅 연동 (`db.js`, `js/auth.js`, `js/friend.js`, `quiz.js`, `js/realtime.js`): Firestore 읽기/쓰기(및 PvP 스냅샷), 절약모드 덮어쓰기/차단, 친구 순위표 캐시 히트/QuotaExceeded 오류, TTS `localService` 여부 기록.
+  4. UI 및 테스트 (`index.html`, `tests/traffic_logger.test.cjs`): 계정 모달 내 `데이터 사용량 진단 로그 보기` 버튼·리포트 모달(`#trafficReportModal`) 추가, 수정 스크립트 `?v=` 상향(`quiz.js?v=1.10`, `db.js?v=2.9`, `js/friend.js?v=1.5`, `js/auth.js?v=2.89`, `js/realtime.js?v=2.5`).
+  5. 검증: 7개 JS 구문 검사 PASS, `sw.js` `ASSETS` 49개 실재 확인(누락 0건), 전체 회귀·단위 테스트 9종 100% ALL PASS, `git diff --check` 결함 0건. (`tests/league_daily_rp_extra.test.cjs`의 `currentWinStreak`/`maxWinStreak` 초기값 보완 포함)
+- 다음 단계: 완료 보고 (사용자 확인 및 깃 커밋·푸시 대기)
+
+## 이전 작업
 - 목표: 신규 슈퍼(super) 등급 선수 카드 2종 'S호나우두' (`super_ronaldo_nazario`, OVR 95, ST, BRAZIL) 및 'S호나우지뉴' (`super_ronaldinho`, OVR 95, LW, BRAZIL) 등록, 동일 선수 통합 키 연결 및 CSV/PWA 캐시 동기화
 - 상태: 완료
 - 주요 변경 및 검증 결과:

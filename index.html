@@ -1830,6 +1830,11 @@
                         </div>
                     </div>
 
+                    <button class="btn-open-pack" onclick="openTrafficReportModal()"
+                        style="background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.4); color: #7dd3fc; box-shadow: none; font-weight: 700; width: 100%; margin-top: 0.75rem;">
+                        <i class="fa-solid fa-chart-line" style="margin-right: 6px;"></i>데이터 사용량 진단 로그 보기
+                    </button>
+
                     <button class="btn-open-pack" onclick="handleLogout()"
                         style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #ff6b6b; box-shadow: none; font-weight: 700; width: 100%; margin-top: 1rem;">
                         <i class="fa-solid fa-right-from-bracket" style="margin-right: 6px;"></i>로그아웃
@@ -1875,6 +1880,42 @@
                             style="color: #ffd700; font-weight: 700; text-decoration: underline; margin-left: 5px;">회원가입
                             하기</a>
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TRAFFIC DIAGNOSTIC REPORT MODAL (Local-only) -->
+    <div class="drawer-overlay" id="trafficReportModal" onclick="closeTrafficReportModal()">
+        <div class="selector-drawer auth-modal-drawer"
+            style="max-width: 560px; padding: 1.25rem; height: auto !important; max-height: 86vh; display: flex; flex-direction: column; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); border-radius: 22px;"
+            onclick="event.stopPropagation()">
+            <div class="drawer-header" style="padding-bottom: 0.75rem;">
+                <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 8px;">
+                    <i class="fa-solid fa-chart-line" style="color: #38bdf8;"></i>
+                    <span>데이터 사용량 진단 로그 (로컬)</span>
+                </h3>
+                <button class="btn-close-drawer" onclick="closeTrafficReportModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="drawer-content" style="display: flex; flex-direction: column; gap: 0.85rem; padding: 0.5rem 0 0 0; overflow: hidden;">
+                <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0; line-height: 1.45;">
+                    클라우드로 전송되지 않는 기기 로컬 전용 계측 기록입니다. 5~10분 플레이 후 <strong>리포트 복사</strong>로 원인을 바로 점검할 수 있습니다.
+                </p>
+                <pre id="trafficReportContent"
+                    style="margin: 0; padding: 0.85rem; border-radius: 12px; background: rgba(10, 14, 26, 0.85); border: 1px solid rgba(255, 255, 255, 0.1); color: #e2e8f0; font-size: 0.74rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; overflow-y: auto; max-height: 50vh; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;"></pre>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <button class="btn-open-pack" onclick="copyTrafficReportText()"
+                        style="flex: 1; min-width: 110px; padding: 0.65rem 0.75rem; font-size: 0.84rem;">
+                        <i class="fa-solid fa-copy" style="margin-right: 5px;"></i>리포트 복사
+                    </button>
+                    <button class="btn-open-pack" onclick="downloadTrafficReportJson()"
+                        style="flex: 1; min-width: 110px; padding: 0.65rem 0.75rem; font-size: 0.84rem; background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.45); box-shadow: none;">
+                        <i class="fa-solid fa-file-arrow-down" style="margin-right: 5px;"></i>JSON 저장
+                    </button>
+                    <button class="btn-open-pack" onclick="resetTrafficReportLog()"
+                        style="padding: 0.65rem 0.85rem; font-size: 0.84rem; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; box-shadow: none;">
+                        <i class="fa-solid fa-trash-can" style="margin-right: 5px;"></i>초기화
+                    </button>
                 </div>
             </div>
         </div>
@@ -2526,12 +2567,13 @@
     <script src="other_teams_data_epl.js?v=1.3"></script>
     <script src="other_teams_data_jleague.js?v=1.1"></script>
     <script src="other_teams_data_ligue1.js?v=1.0"></script>
-    <script src="db.js?v=2.8"></script>
+    <script src="js/traffic_logger.js?v=1.0"></script>
+    <script src="db.js?v=2.9"></script>
     <script src="sound.js?v=1.2"></script>
     <script src="js/state.js?v=4.1"></script>
     <script src="js/utils.js?v=1.3"></script>
     <script src="js/card.js?v=2.6"></script>
-    <script src="quiz.js?v=1.9"></script>
+    <script src="quiz.js?v=1.10"></script>
     <script src="js/pack.js?v=2.5"></script>
     <script src="js/market.js?v=1.6"></script>
     <script src="js/deck.js?v=3.2"></script>
@@ -2700,9 +2742,9 @@
     </div>
 
     <script src="js/update_data.js?v=2.85"></script>
-    <script src="js/friend.js?v=1.4"></script>
-    <script src="js/auth.js?v=2.88"></script>
-    <script src="js/realtime.js?v=2.4"></script>
+    <script src="js/friend.js?v=1.5"></script>
+    <script src="js/auth.js?v=2.89"></script>
+    <script src="js/realtime.js?v=2.5"></script>
     <script src="js/coach_advisor.js?v=1.3"></script>
     <script src="app.js?v=4.5"></script>
     <script>

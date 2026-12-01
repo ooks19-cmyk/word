@@ -169,6 +169,8 @@ function createLeagueContext(opts = {}) {
             return { ...base, rating: base.rating + awk + cond, awakening: awk, condition: cond };
         },
         hallOfFame: [],
+        currentWinStreak: 0,
+        maxWinStreak: 0,
         careerStats: { w: 0, d: 0, l: 0, gf: 0, ga: 0, playerGoals: {}, playerAssists: {} },
         careerStatsHard: { w: 0, d: 0, l: 0, gf: 0, ga: 0, playerGoals: {}, playerAssists: {} },
         currentOpponentMood: { modifier: 0, label: '보통', emoji: '😐' }

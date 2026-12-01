@@ -104,6 +104,9 @@ function toggleDataSaverMode(isChecked) {
     try {
         localStorage.setItem('fc_star_data_saver', isDataSaverMode ? 'true' : 'false');
     } catch(e) {}
+    if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+        TrafficLogger.recordDataSaverState(isDataSaverMode, 'user_toggle');
+    }
     updateDataSaverUI();
     if (isDataSaverMode) {
         showToast("🌱 데이터 절약 모드가 켜졌습니다. (접속 시에만 클라우드 백업)");
@@ -586,8 +589,12 @@ function applyUserDataToState(userData) {
 
     // 12. 절약 모드
     if (userData.isDataSaverMode !== undefined) {
+        const prevSaver = isDataSaverMode;
         isDataSaverMode = !!userData.isDataSaverMode;
         try { localStorage.setItem('fc_star_data_saver', isDataSaverMode ? 'true' : 'false'); } catch(e) {}
+        if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+            TrafficLogger.recordDataSaverState(isDataSaverMode, prevSaver !== isDataSaverMode ? 'cloud_overwrite' : 'cloud_apply');
+        }
     }
 }
 
@@ -1227,6 +1234,9 @@ function saveUserProgress(forceImmediate = false, isLoginBackup = false) {
     
     // 🌱 데이터 절약 모드 검사: 로그인/로그아웃/수동 동기화 등 필수 백업 시점(isLoginBackup)이 아닌 모든 일반 저장은 클라우드 전송 차단
     if (isDataSaverMode && !isLoginBackup) {
+        if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+            TrafficLogger.recordDataSaverBlocked('data_saver_mode');
+        }
         console.log("🌱 [Data Saver] 데이터 절약 모드 작동 중: 클라우드 자동 저장을 차단하고 로컬에만 보관합니다.");
         return Promise.resolve();
     }

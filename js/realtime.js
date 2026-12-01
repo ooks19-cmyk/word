@@ -263,6 +263,9 @@ function startPvpRoomListener(roomId) {
             }
             
             const room = doc.data();
+            if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+                TrafficLogger.recordFirestoreRead('pvp_onSnapshot', 1, room, !!(doc.metadata && doc.metadata.fromCache));
+            }
             
             // 1. 호스트 정보 카드 렌더링
             const hostInfo = room.host;

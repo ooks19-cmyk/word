@@ -63,6 +63,9 @@ async function initFriendTab(forceRefresh = false) {
                     if (cached && cached.timestamp && (now - cached.timestamp < CACHE_DURATION) && Array.isArray(cached.users)) {
                         allUsers = cached.users;
                         useCache = true;
+                        if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+                            TrafficLogger.recordFriendCacheHit(allUsers.length);
+                        }
                         console.log("🟢 [Friend Cache] 24시간 이내의 유효한 로컬 캐시 데이터를 불러왔습니다.");
                     }
                 }
@@ -76,8 +79,9 @@ async function initFriendTab(forceRefresh = false) {
             allUsers = await dbService.fetchRankings();
             
             if (allUsers && allUsers.length > 0) {
+                let cachePayload = null;
                 try {
-                    const cachePayload = {
+                    cachePayload = {
                         timestamp: Date.now(),
                         users: allUsers
                     };
@@ -87,6 +91,9 @@ async function initFriendTab(forceRefresh = false) {
                         showToast("🔄 실시간 순위표 동기화가 완료되었습니다.");
                     }
                 } catch (saveErr) {
+                    if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+                        TrafficLogger.recordCacheError('friend_rankings_cache', saveErr, cachePayload ? JSON.stringify(cachePayload).length : 0);
+                    }
                     console.warn("⚠️ 로컬 캐시 저장 실패:", saveErr);
                 }
             }

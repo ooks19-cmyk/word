@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fc-star-v502';
+const CACHE_NAME = 'fc-star-v503';
 const IMAGE_CACHE_NAME = 'fc-star-images-v1';
 const ASSETS = [
   './index.html',
@@ -13,6 +13,7 @@ const ASSETS = [
   './css/match.css',
   './css/friend.css',
   './css/realtime.css',
+  './js/traffic_logger.js',
   './js/state.js',
   './js/utils.js',
   './js/card.js',
@@ -97,36 +98,79 @@ function isVersionedStaticAsset(url) {
   return url.searchParams.has('v') && /\.(js|css)$/.test(path);
 }
 
-async function cacheFirst(request, cacheName, allowIgnoreSearchFallback = false) {
+function notifySwTraffic(urlStr, cacheName, fromCache, bytes, category) {
+  self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+    const msg = {
+      type: 'SW_TRAFFIC_LOG',
+      url: urlStr,
+      cacheName,
+      fromCache,
+      bytes: bytes || 0,
+      category,
+      ts: Date.now()
+    };
+    clients.forEach((client) => {
+      try {
+        client.postMessage(msg);
+      } catch (e) {}
+    });
+  }).catch(() => {});
+}
+
+function measureAndNotifyNetworkResponse(urlStr, cacheName, response, category) {
+  const cl = parseInt(response.headers.get('content-length') || '0', 10);
+  if (cl > 0) {
+    notifySwTraffic(urlStr, cacheName, false, cl, category);
+    return;
+  }
+  try {
+    response.clone().arrayBuffer()
+      .then((buf) => notifySwTraffic(urlStr, cacheName, false, buf.byteLength, category))
+      .catch(() => notifySwTraffic(urlStr, cacheName, false, 0, category));
+  } catch (e) {
+    notifySwTraffic(urlStr, cacheName, false, 0, category);
+  }
+}
+
+async function cacheFirst(request, cacheName, allowIgnoreSearchFallback = false, category = 'other') {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
   if (cached) {
+    notifySwTraffic(request.url, cacheName, true, 0, category);
     return cached;
   }
   try {
     const networkResponse = await fetch(request);
     if (networkResponse && networkResponse.status === 200) {
       cache.put(request, networkResponse.clone()).catch(() => {});
+      measureAndNotifyNetworkResponse(request.url, cacheName, networkResponse, category);
     }
     return networkResponse;
   } catch (err) {
     const anyCached = await caches.match(request, allowIgnoreSearchFallback ? { ignoreSearch: true } : undefined);
-    if (anyCached) return anyCached;
+    if (anyCached) {
+      notifySwTraffic(request.url, cacheName, true, 0, category);
+      return anyCached;
+    }
     throw err;
   }
 }
 
-async function networkFirst(request, cacheName) {
+async function networkFirst(request, cacheName, category = 'other') {
   try {
     const networkResponse = await fetch(request);
     if (networkResponse && networkResponse.status === 200) {
       const cache = await caches.open(cacheName);
       cache.put(request, networkResponse.clone());
+      measureAndNotifyNetworkResponse(request.url, cacheName, networkResponse, category);
     }
     return networkResponse;
   } catch (err) {
     const cached = await caches.match(request);
-    if (cached) return cached;
+    if (cached) {
+      notifySwTraffic(request.url, cacheName, true, 0, category);
+      return cached;
+    }
     throw err;
   }
 }
@@ -141,14 +185,14 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
 
   if (isImageRequest(url)) {
-    e.respondWith(cacheFirst(e.request, IMAGE_CACHE_NAME));
+    e.respondWith(cacheFirst(e.request, IMAGE_CACHE_NAME, false, 'image'));
     return;
   }
 
   if (isVersionedStaticAsset(url)) {
-    e.respondWith(cacheFirst(e.request, CACHE_NAME, true));
+    e.respondWith(cacheFirst(e.request, CACHE_NAME, true, 'asset'));
     return;
   }
 
-  e.respondWith(networkFirst(e.request, CACHE_NAME));
+  e.respondWith(networkFirst(e.request, CACHE_NAME, 'other'));
 });

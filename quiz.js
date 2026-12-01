@@ -878,6 +878,9 @@ function speakCurrentWord(isAutoplayTrigger = false) {
             if (enVoice) {
                 utterance.voice = enVoice;
             }
+            if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+                TrafficLogger.recordTts(currentItem.word, enVoice || null);
+            }
 
             // 시각적 피드백 효과 연동 요소
             const ttsIcon = document.getElementById('quizTtsIcon');

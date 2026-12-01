@@ -64,6 +64,29 @@ graph TD
 * **검증 결과**: 관련 JS 모듈 전수 열람 및 교차 확인 완료.
 * **최종 상태**: 완료
 
+### 📊 로컬 데이터 사용량·캐시 진단 로거 구현 및 전수 계측 연동 (2026-12-01)
+* **날짜·시간**: 2026-12-01 19:28 (KST)
+* **요청 요약**:
+  - 이미지 최적화 후에도 시간당 ~100MB가 소모되는 원인을 정확히 규명하기 위해 로컬 전용 로그 계측 시스템(SW 이미지 캐시/다운로드, Firestore 송수신, 외부 리소스, 절약모드 상태, TTS 음성, 친구 캐시 오류) 구현.
+* **수행 내용**:
+  1. **로컬 전용 트래픽 로거 모듈 신설 (`js/traffic_logger.js`)**:
+     - `fc_star_traffic_log_v1` 로컬 스토리지 키에만 저장(클라우드 업로드 대상에서 완전 제외).
+     - `sw.js` `SW_TRAFFIC_LOG` 수신(이미지/JS·CSS/HTML별 캐시 히트 vs 실제 네트워크 다운로드 및 바이트), `PerformanceObserver('resource')` 기반 동일/외부 도메인 요청·전송량 계측, Firestore 읽기/쓰기 크기 및 업로드 상위 5개 필드 산출, 시간당 환산 MB 리포트 생성, 클립보드 복사·JSON 저장·초기화 제공.
+  2. **서비스 워커 및 앱 모듈 훅 연동 (`sw.js`, `db.js`, `js/auth.js`, `js/friend.js`, `quiz.js`, `js/realtime.js`)**:
+     - `sw.js`: `./js/traffic_logger.js` 프리캐시 등록, `CACHE_NAME = 'fc-star-v503'` 상향, 비동기 클론 측정(`Content-Length` 우선, 미제공 시 `arrayBuffer`)으로 응답 지연 없이 캐시 히트/네트워크 다운 보고.
+     - `db.js`, `js/realtime.js`: 로그인/순위표/친선/PvP/저장 호출별 바이트 및 서버/캐시 여부 기록.
+     - `js/auth.js`: 절약모드 토글/클라우드 덮어쓰기(`cloud_overwrite`) 이력 및 차단 횟수 기록.
+     - `js/friend.js`, `quiz.js`: 친구 순위표 캐시 히트/저장 실패(`QuotaExceededError`) 및 TTS 음성 `localService` 여부 기록.
+  3. **진단 UI 및 테스트 (`index.html`, `tests/traffic_logger.test.cjs`, `tests/league_daily_rp_extra.test.cjs`)**:
+     - 계정/설정 모달(`#authLoggedInState`)에 `데이터 사용량 진단 로그 보기` 버튼 및 `#trafficReportModal` 추가, 수정 스크립트 `?v=` 버전 상향.
+     - `tests/traffic_logger.test.cjs` 신설 및 `tests/league_daily_rp_extra.test.cjs` 연승 전역 초기값(`currentWinStreak`/`maxWinStreak`) 보강.
+* **변경 파일**: `js/traffic_logger.js` (신규), `tests/traffic_logger.test.cjs` (신규), `sw.js`, `db.js`, `js/auth.js`, `js/friend.js`, `quiz.js`, `js/realtime.js`, `index.html`, `tests/league_daily_rp_extra.test.cjs`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**:
+  - 7개 JS 구문 검사(`node --check`) Syntax OK, `sw.js` `ASSETS` 49개 실재 확인(누락 0건).
+  - `tests/traffic_logger.test.cjs` 포함 전체 회귀·단위 테스트 9종 100% ALL PASS.
+  - `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (사용자 확인 및 깃 커밋·푸시 대기)
+
 ### ⭐ 'S호나우두' · 'S호나우지뉴' 슈퍼(super) 등급 선수 카드 2종 등록 (OVR 95, BRAZIL) 및 CSV·PWA 동기화 (2026-11-30)
 * **날짜·시간**: 2026-11-30 17:05 (KST)
 * **요청 요약**:
