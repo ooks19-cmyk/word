@@ -6,6 +6,13 @@ let currentAppActiveTab = 'market';
 function switchTab(tabName) {
     if (tabName === 'pack') tabName = 'market';
 
+    if (tabName === 'friend') {
+        if (typeof showToast === 'function') {
+            showToast('🌱 데이터 절약을 위해 친구 탭이 일시 비활성화되었습니다.');
+        }
+        return;
+    }
+
     // 이적시장 탭 접근 가드: 미인증 또는 1분 경과 시 단어 퀴즈 탭으로 강제 이동
     if (tabName === 'market') {
         if (typeof checkMarketAccess === 'function' && !checkMarketAccess()) {

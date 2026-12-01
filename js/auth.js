@@ -109,7 +109,9 @@ function toggleDataSaverMode(isChecked) {
     }
     updateDataSaverUI();
     if (isDataSaverMode) {
-        showToast("🌱 데이터 절약 모드가 켜졌습니다. (접속 시에만 클라우드 백업)");
+        showToast("🌱 데이터 절약 모드가 켜졌습니다. (변경분만 최소 동기화)");
+        // 절약 모드 설정 자체는 diff payload(isDataSaverMode 1필드)만 즉시 클라우드에 동기화
+        saveUserProgress(true, true);
     } else {
         showToast("☁️ 실시간 클라우드 백업 모드로 전환되었습니다.");
         // 실시간 모드로 복귀 시 즉시 1회 백업 실행
@@ -146,6 +148,8 @@ let lastCloudUploadTime = 0;
 const CLOUD_SAVE_INTERVAL = 60000; // 1 minute (60,000 ms)
 let lastUploadedPoints = null;
 let lastUploadedDeckJson = null;
+let lastUploadedSnapshot = null;
+let lastUploadedSnapshotUserId = null;
 
 // 카드 보유량·각성만 즉시 업로드 기준으로 삼는다. 보관 여부나 스쿼드 배치는 카드 획득/소비가 아니므로 60초 지연 저장을 따른다.
 function getCardOwnershipSignature(deck = playerDeck) {
@@ -170,6 +174,61 @@ function resetInitialCloudSync() {
     lastCloudUploadTime = 0;
     lastUploadedPoints = null;
     lastUploadedDeckJson = null;
+    lastUploadedSnapshot = null;
+    lastUploadedSnapshotUserId = null;
+}
+
+function stableSerializeValue(val) {
+    if (val === undefined) return 'undefined';
+    if (val === null || typeof val !== 'object') return JSON.stringify(val);
+    if (Array.isArray(val)) {
+        return '[' + val.map(item => stableSerializeValue(item)).join(',') + ']';
+    }
+    const keys = Object.keys(val).sort();
+    return '{' + keys.map(k => JSON.stringify(k) + ':' + stableSerializeValue(val[k])).join(',') + '}';
+}
+
+function setCloudBaselineSnapshot(progressData, targetUserId) {
+    if (!progressData || typeof progressData !== 'object') return;
+    const normId = (typeof normalizeUserId === 'function')
+        ? normalizeUserId(targetUserId || currentUser || '')
+        : String(targetUserId || currentUser || '').trim().toLowerCase();
+    try {
+        lastUploadedSnapshot = JSON.parse(JSON.stringify(progressData));
+        lastUploadedSnapshotUserId = normId || null;
+    } catch (e) {
+        lastUploadedSnapshot = null;
+        lastUploadedSnapshotUserId = null;
+    }
+}
+
+function captureCloudBaselineSnapshot(targetUserId) {
+    const snap = collectCurrentUserProgressData(targetUserId);
+    if (snap) {
+        setCloudBaselineSnapshot(snap, targetUserId);
+    }
+}
+
+function buildProgressDiffPayload(progressData, targetUserId) {
+    if (!progressData || typeof progressData !== 'object') return null;
+    const normId = (typeof normalizeUserId === 'function')
+        ? normalizeUserId(targetUserId || currentUser || '')
+        : String(targetUserId || currentUser || '').trim().toLowerCase();
+
+    if (!lastUploadedSnapshot || !normId || lastUploadedSnapshotUserId !== normId) {
+        return { ...progressData };
+    }
+
+    const diff = {};
+    Object.keys(progressData).forEach((key) => {
+        if (key === 'updatedAt') return;
+        const nextVal = progressData[key];
+        const prevVal = lastUploadedSnapshot[key];
+        if (stableSerializeValue(nextVal) !== stableSerializeValue(prevVal)) {
+            diff[key] = nextVal;
+        }
+    });
+    return diff;
 }
 
 function startInitialCloudSync(userData, password) {
@@ -1261,18 +1320,26 @@ function saveUserProgress(forceImmediate = false, isLoginBackup = false) {
         if (!currentUser || currentUser !== saveUserId || !isCloudDataSynced || window.isSyncingData ||
             (dbService.isFirebase && dbService.cloudSaveUserId !== currentUser)) return Promise.resolve();
         
-        const progressData = collectCurrentUserProgressData();
+        const progressData = collectCurrentUserProgressData(saveUserId);
         if (!progressData) return Promise.resolve();
+
+        const diffPayload = buildProgressDiffPayload(progressData, saveUserId);
+        if (!diffPayload || Object.keys(diffPayload).length === 0) {
+            isUploadingProgress = false;
+            console.log("☁️ [Cloud Save] 변경된 필드가 없어 Firestore 업로드를 건너뜁니다 (0 B).");
+            return Promise.resolve();
+        }
         
         // 로그인 시점의 syncUserDataOnLogin에서만 세이브 선택을 확인한다.
         // 플레이 중 자동 저장은 재확인 모달 없이 마지막으로 선택한 데이터를 갱신한다.
-        return dbService.saveProgress(currentUser, progressData, false)
+        return dbService.saveProgress(currentUser, diffPayload, false)
             .then(() => {
                 lastCloudUploadTime = Date.now();
                 lastUploadedPoints = progressData.userPoints;
                 lastUploadedDeckJson = getCardOwnershipSignature(progressData.playerDeck);
+                setCloudBaselineSnapshot(progressData, saveUserId);
                 isUploadingProgress = false;
-                console.log("☁️ [Cloud Save] Firestore 실시간 백업 완료 (v2)");
+                console.log(`☁️ [Cloud Save] Firestore 부분 백업 완료 (${Object.keys(diffPayload).length}개 필드)`);
             })
             .catch(err => {
                 isUploadingProgress = false;
@@ -1402,6 +1469,8 @@ function showSyncConflictModal(progressData, serverData) {
             window.isSyncingData = false;
             lastUploadedPoints = null; // 강제 업로드 트리거를 위해 초기화
             lastUploadedDeckJson = null;
+            lastUploadedSnapshot = null;
+            lastUploadedSnapshotUserId = null;
             showToast("💾 로컬 데이터로 클라우드 백업을 진행합니다...");
             // 즉시 저장을 실행하여 강제 업로드 (로그인 백업 플래그 isLoginBackup=true 적용)
             saveUserProgress(true, true);
@@ -1485,6 +1554,7 @@ function syncUserDataOnLogin(userData, forceLoad = false, requireChoice = false)
         window.lastSyncedUpdatedAt = userData.updatedAt || "";
         lastUploadedPoints = userPoints;
         lastUploadedDeckJson = getCardOwnershipSignature(playerDeck);
+        captureCloudBaselineSnapshot(targetUserId);
 
         // 2. 하루 최초 로그인 시 포인트 3점 지급 판정 (정규화된 날짜 비교로 기기/브라우저 파편화 방지)
         const todayNorm = (typeof getTodayDateNormalized === 'function') ? getTodayDateNormalized() : new Date().toISOString().slice(0, 10);
@@ -1510,15 +1580,8 @@ function syncUserDataOnLogin(userData, forceLoad = false, requireChoice = false)
         dbService.cloudSaveUserId = currentUser;
         window.isSyncingData = false; // ⭐ 클라우드 저장을 허용하기 위해 플래그를 먼저 정상 해제!
         
-        // 🌱 로그인/접속 완료 시점 보장 1회 클라우드 백업 (절약 모드 켜짐 여부와 상관없이 1회 확실하게 백업)
+        // 🌱 변경된 필드가 있을 때만 1회 최소 diff 업로드 (변경 없으면 0 B 스킵)
         saveUserProgress(true, true);
-        
-        // 보상 적립 시 2.5초 후 2차 안전 백업도 진행 (isLoginBackup=true 보장)
-        if (rewardedToday) {
-            setTimeout(() => {
-                saveUserProgress(false, true);
-            }, 2500);
-        }
 
         // 데이터 동기화 완료 후 오늘 기준 컨디션 업데이트 적용
         try {
@@ -1848,8 +1911,14 @@ async function handleLogout() {
                 saveAllToLocalStorage(currentUser);
                 const progressData = collectCurrentUserProgressData(currentUser);
                 if (progressData && isCloudDataSynced) {
-                    await dbService.saveProgress(currentUser, progressData, false);
-                    console.log("☁️ [Logout Backup] 로그아웃 전 최종 클라우드 저장 성공!");
+                    const diffPayload = buildProgressDiffPayload(progressData, currentUser);
+                    if (diffPayload && Object.keys(diffPayload).length > 0) {
+                        await dbService.saveProgress(currentUser, diffPayload, false);
+                        setCloudBaselineSnapshot(progressData, currentUser);
+                        console.log(`☁️ [Logout Backup] 로그아웃 전 최종 클라우드 부분 저장 성공 (${Object.keys(diffPayload).length}개 필드)!`);
+                    } else {
+                        console.log("☁️ [Logout Backup] 변경된 데이터가 없어 로그아웃 클라우드 저장을 건너뜁니다 (0 B).");
+                    }
                 }
             } catch (e) {
                 console.error("❌ 로그아웃 전 클라우드 저장 중 에러:", e);

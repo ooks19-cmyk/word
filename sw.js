@@ -1,5 +1,18 @@
-const CACHE_NAME = 'fc-star-v503';
+const CACHE_NAME = 'fc-star-v504';
 const IMAGE_CACHE_NAME = 'fc-star-images-v1';
+const EXTERNAL_CACHE_NAME = 'fc-star-ext-v1';
+
+const CACHEABLE_EXTERNAL_HOSTS = new Set([
+  'flagcdn.com',
+  'www.gstatic.com',
+  'cdnjs.cloudflare.com',
+  'fonts.googleapis.com',
+  'fonts.gstatic.com'
+]);
+
+function isCacheableExternalRequest(url) {
+  return Boolean(url && CACHEABLE_EXTERNAL_HOSTS.has(url.hostname));
+}
 const ASSETS = [
   './index.html',
   './difficulty_config.json',
@@ -63,13 +76,13 @@ self.addEventListener('install', (e) => {
   self.skipWaiting();
 });
 
-// Activate Service Worker and clean up old app caches (preserve permanent image cache)
+// Activate Service Worker and clean up old app caches (preserve permanent image & external CDN caches)
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME && key !== IMAGE_CACHE_NAME) {
+          if (key !== CACHE_NAME && key !== IMAGE_CACHE_NAME && key !== EXTERNAL_CACHE_NAME) {
             console.log('[Service Worker] Removing old cache', key);
             return caches.delete(key);
           }
@@ -118,6 +131,10 @@ function notifySwTraffic(urlStr, cacheName, fromCache, bytes, category) {
 }
 
 function measureAndNotifyNetworkResponse(urlStr, cacheName, response, category) {
+  if (!response || response.type === 'opaque') {
+    notifySwTraffic(urlStr, cacheName, false, 0, category);
+    return;
+  }
   const cl = parseInt(response.headers.get('content-length') || '0', 10);
   if (cl > 0) {
     notifySwTraffic(urlStr, cacheName, false, cl, category);
@@ -141,7 +158,7 @@ async function cacheFirst(request, cacheName, allowIgnoreSearchFallback = false,
   }
   try {
     const networkResponse = await fetch(request);
-    if (networkResponse && networkResponse.status === 200) {
+    if (networkResponse && (networkResponse.status === 200 || networkResponse.type === 'opaque')) {
       cache.put(request, networkResponse.clone()).catch(() => {});
       measureAndNotifyNetworkResponse(request.url, cacheName, networkResponse, category);
     }
@@ -175,14 +192,25 @@ async function networkFirst(request, cacheName, category = 'other') {
   }
 }
 
-// Fetch intercepted requests: Cache-First for images & versioned assets, Network-First for HTML/others
+// Fetch intercepted requests: Cache-First for images, versioned assets & static CDNs; Network-First for HTML/others
 self.addEventListener('fetch', (e) => {
-  // Only handle GET requests and local origin assets
-  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) {
+  if (e.request.method !== 'GET') {
     return;
   }
 
-  const url = new URL(e.request.url);
+  let url;
+  try {
+    url = new URL(e.request.url);
+  } catch (err) {
+    return;
+  }
+
+  if (!e.request.url.startsWith(self.location.origin)) {
+    if (isCacheableExternalRequest(url)) {
+      e.respondWith(cacheFirst(e.request, EXTERNAL_CACHE_NAME, false, 'external'));
+    }
+    return;
+  }
 
   if (isImageRequest(url)) {
     e.respondWith(cacheFirst(e.request, IMAGE_CACHE_NAME, false, 'image'));

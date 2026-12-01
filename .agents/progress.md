@@ -1,4 +1,20 @@
 ## 현재 작업
+- 목표: 모바일 데이터 절감 최적화 1·2·3번 일괄 구현 (1번 안 B: 친구 탭 및 전체 유저 컬렉션 조회 차단 + 2번: 외부 CDN 영구 SW 캐시 + 3번: Firestore Diff 부분 업데이트 및 무변경 업로드 스킵)
+- 상태: 완료
+- 주요 변경 및 검증 결과:
+  1. **1번 안 B — 친구 탭·전체 컬렉션 읽기 차단 (`index.html`, `app.js`, `js/friend.js`, `db.js`)**:
+     - `#tabFriendBtn` 숨김/비활성화 및 `switchTab('friend')` 조기 차단(토스트 안내), `initFriendTab()` 즉시 빈 배열(`[]`) 반환 및 비활성 안내 렌더링.
+     - `dbService.fetchRankings()` 즉시 `[]` 반환, `dbService.fetchFriendlyOpponents()` 즉시 로컬 봇 `fallbackOpponents` 3명 반환으로 `fc_star_users` 전체 컬렉션 `.get()` 원천 차단 (`db.js?v=2.10`, `js/friend.js?v=1.6`, `app.js?v=4.6`).
+  2. **2번 — 외부 CDN 영구 SW 캐시 (`sw.js`, `js/traffic_logger.js`, `index.html`)**:
+     - `sw.js`: `CACHE_NAME = 'fc-star-v504'`, `EXTERNAL_CACHE_NAME = 'fc-star-ext-v1'` 신설, `flagcdn.com`·`www.gstatic.com`·`cdnjs.cloudflare.com`·`fonts.googleapis.com`·`fonts.gstatic.com` 영구 캐싱(`firestore.googleapis.com` 제외), `opaque` 응답(`flagcdn`) 안전 캐싱 및 `activate` 시 3개 캐시 보존.
+     - `js/traffic_logger.js`: `sw.external` 버킷(`SW 외부 CDN(국기/폰트 등)`) 추가 (`js/traffic_logger.js?v=1.1`).
+  3. **3번 — Firestore Diff 부분 업데이트 (`js/auth.js`, `index.html`)**:
+     - `stableSerializeValue`·`setCloudBaselineSnapshot`·`captureCloudBaselineSnapshot`·`buildProgressDiffPayload` 구현, `syncUserDataOnLogin` `+3 FP` 판정 전 기준 스냅샷 캡처 및 무변경 `0 B` 스킵(중복 `2.5초` 타이머 제거), `uploadProgress`·`handleLogout` 부분 필드(`diffPayload`) 전송 및 무변경 스킵, `toggleDataSaverMode` 켜기/끄기 모두 diff 즉시 동기화 (`js/auth.js?v=2.90`).
+  4. **테스트 (`tests/cloud_diff_and_sw_ext_cache.test.cjs`)**: SW 외부 CDN 캐시/opaque/Firestore 제외, 로거 `external` 집계, `buildProgressDiffPayload`, 친구 탭/`fetchRankings()`/`fetchFriendlyOpponents()` 0회 호출 검증 신설.
+  5. **검증**: `node --check sw.js db.js app.js js/auth.js js/friend.js js/traffic_logger.js` PASS, 전체 11개 테스트 중 10개 PASS (`cloud_diff_and_sw_ext_cache`, `traffic_logger`, `cloud_save_throttle` 등; 미수정 `tests/national_mode.test.cjs` 163행 기존 `0.017` vs `0.05` 불일치 1건 별도), `git diff --check` 0건.
+- 다음 단계: 완료 (원격 `origin/main` 커밋·푸시)
+
+## 이전 작업
 - 목표: 로컬 전용 데이터 사용량·캐시 진단 로거(`js/traffic_logger.js`) 구현 및 Service Worker·Firestore·외부 CDN·TTS·절약모드 계측 연동
 - 상태: 완료
 - 주요 변경 및 검증 결과:

@@ -27,6 +27,31 @@ graph TD
 - **`db.js`**: Firebase Firestore 기반 원격 저장 및 미지원 시 LocalStorage 기반의 가상 로컬 클라우드 전환 처리.
 - **`player/player_data.js`**: 전체 축구선수 카드 스펙(오버롤, 세부 능력치, 포지션 등)을 동적으로 로드.
 
+### 🚀 모바일 데이터 절감 최적화 (1번 안 B: 친구·전체 컬렉션 조회 차단, 2번: 외부 CDN SW 캐시, 3번: Firestore Diff 부분 업로드) (2026-12-01)
+* **날짜·시간**: 2026-12-01 20:36 (KST)
+* **요청 요약**:
+  - 실측 데이터 진단 리포트(`7.4분 / 실측 6 MB / fetchRankings 1.19 MB + login·saveProgress 257 KB + flagcdn 등 외부 CDN`)를 근거로 ① 친구 탭 차단 + `fetchRankings()`·`fetchFriendlyOpponents()` 비활성화(안 B), ② 외부 CDN 영구 SW 캐시, ③ Firestore 변경분(diff) 부분 업데이트·무변경 스킵 구현 및 배포.
+* **수행 내용**:
+  1. **1번 안 B — 친구 탭 차단 및 전체 컬렉션 조회 비활성화 (`index.html`, `app.js`, `js/friend.js`, `db.js`)**:
+     - `#tabFriendBtn` 숨김/비활성화 및 `switchTab('friend')` 조기 차단(안내 토스트 출력), `initFriendTab()` 즉시 `[]` 반환 및 비활성 안내 문구 출력.
+     - `dbService.fetchRankings()` 즉시 `[]` 반환, `dbService.fetchFriendlyOpponents()` 즉시 로컬 기본 상대(`fallbackOpponents` 3명) 반환으로 `fc_star_users` 전체 컬렉션 `.get()` 경로를 완전 차단 (`db.js?v=2.10`, `js/friend.js?v=1.6`, `app.js?v=4.6`).
+  2. **2번 — 외부 CDN 영구 Service Worker 캐시 (`sw.js`, `js/traffic_logger.js`, `index.html`)**:
+     - `sw.js`: `CACHE_NAME = 'fc-star-v504'`, `EXTERNAL_CACHE_NAME = 'fc-star-ext-v1'` 추가, `CACHEABLE_EXTERNAL_HOSTS`(`flagcdn.com`, `www.gstatic.com`, `cdnjs.cloudflare.com`, `fonts.googleapis.com`, `fonts.gstatic.com`)에 한해 `cacheFirst(..., 'external')` 적용 (`firestore.googleapis.com` 제외), `opaque` 응답(`arrayBuffer()` 미호출) 안전 캐싱 및 `activate` 보존 처리.
+     - `js/traffic_logger.js`: `sw.external` 카테고리 집계 및 리포트(`SW 외부 CDN(국기/폰트 등)`) 반영 (`js/traffic_logger.js?v=1.1`).
+  3. **3번 — Firestore Diff 부분 업데이트 및 무변경 스킵 (`js/auth.js`, `index.html`)**:
+     - `stableSerializeValue`, `setCloudBaselineSnapshot`, `captureCloudBaselineSnapshot`, `buildProgressDiffPayload` 구현 (`resetInitialCloudSync`·충돌 로컬 덮어쓰기 시 기준 스냅샷 초기화).
+     - `syncUserDataOnLogin`: `+3 FP` 보상 판정 직전 기준 스냅샷을 캡처하여 변경 없을 시 로그인 즉시 업로드를 `0 B` 스킵하고 보상 시에만 `{ userPoints, lastLoginDate }` diff 업로드, 중복 `2.5초` 타이머 제거.
+     - `uploadProgress`, `handleLogout`: 변경된 필드(`diffPayload`)만 `dbService.saveProgress`로 업로드하고 0개 필드 시 전송 생략.
+     - `toggleDataSaverMode`: 절약 모드 ON/OFF 전환 모두 `isDataSaverMode` diff(1필드) 즉시 동기화 (`js/auth.js?v=2.90`).
+  4. **테스트 (`tests/cloud_diff_and_sw_ext_cache.test.cjs`)**:
+     - 외부 CDN 영구 캐시 히트/opaque 응답/Firestore 제외, `TrafficLogger` `external` 집계, `buildProgressDiffPayload`·로그인/로그아웃 스킵, 친구 탭/`fetchRankings()`/`fetchFriendlyOpponents()` 비활성화(`firestore.collection` 호출 0회) 검증 추가.
+* **변경 파일**: `sw.js`, `db.js`, `app.js`, `js/traffic_logger.js`, `js/auth.js`, `js/friend.js`, `index.html`, `tests/cloud_diff_and_sw_ext_cache.test.cjs`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**:
+  - `node --check sw.js db.js app.js js/auth.js js/friend.js js/traffic_logger.js` PASS.
+  - 전체 11개 테스트 파일 중 10개 PASS (`tests/cloud_diff_and_sw_ext_cache.test.cjs`, `traffic_logger.test.cjs`, `cloud_save_throttle.test.cjs` 등); `tests/national_mode.test.cjs` 163행(`0.017` vs `0.05`) 기존 불일치 1건은 금번 미수정 영역으로 별도 존재.
+  - `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (`main` 브랜치 커밋 및 `origin/main` 푸시)
+
 ### 🎛️ 상대팀 OVR 단일 JSON 관리 전환 및 난이도 조절 대시보드·원클릭 Git Push 구현 (2026-11-26)
 * **날짜·시간**: 2026-11-26 10:35 (KST)
 * **요청 요약**:

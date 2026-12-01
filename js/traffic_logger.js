@@ -17,6 +17,7 @@
             sw: {
                 images: { hits: 0, fetches: 0, bytes: 0 },
                 assets: { hits: 0, fetches: 0, bytes: 0 },
+                external: { hits: 0, fetches: 0, bytes: 0 },
                 other: { hits: 0, fetches: 0, bytes: 0 }
             },
             resources: {
@@ -52,7 +53,7 @@
         if (typeof raw.pageLoads === 'number') base.pageLoads = raw.pageLoads;
 
         if (raw.sw && typeof raw.sw === 'object') {
-            ['images', 'assets', 'other'].forEach(k => {
+            ['images', 'assets', 'external', 'other'].forEach(k => {
                 if (raw.sw[k]) {
                     base.sw[k].hits = Number(raw.sw[k].hits) || 0;
                     base.sw[k].fetches = Number(raw.sw[k].fetches) || 0;
@@ -251,9 +252,14 @@
         STORAGE_KEY,
 
         recordSwFetch({ url, cacheName, fromCache, bytes, category } = {}) {
-            const cat = (category === 'image' || category === 'images')
-                ? 'images'
-                : ((category === 'asset' || category === 'assets') ? 'assets' : 'other');
+            let cat = 'other';
+            if (category === 'image' || category === 'images') {
+                cat = 'images';
+            } else if (category === 'asset' || category === 'assets') {
+                cat = 'assets';
+            } else if (category === 'external') {
+                cat = 'external';
+            }
             const bucket = state.sw[cat];
             const byteNum = Number(bytes) || 0;
             const shortUrl = shortenUrl(url);
@@ -435,6 +441,7 @@
             const swNetworkBytes =
                 (state.sw.images.bytes || 0) +
                 (state.sw.assets.bytes || 0) +
+                ((state.sw.external && state.sw.external.bytes) || 0) +
                 (state.sw.other.bytes || 0);
             const directSameOriginBytes =
                 (state.resources.sameOriginImages.transferBytes || 0) +
@@ -448,7 +455,8 @@
             const fsWriteBytes = Number(state.firestore.writes.bytes) || 0;
             const fsReadNetworkBytes = Number(state.firestore.reads.networkBytes) || 0;
 
-            const hasSwTelemetry = (state.sw.images.hits + state.sw.images.fetches + state.sw.assets.hits + state.sw.assets.fetches + state.sw.other.hits + state.sw.other.fetches) > 0;
+            const extSw = state.sw.external || { hits: 0, fetches: 0 };
+            const hasSwTelemetry = (state.sw.images.hits + state.sw.images.fetches + state.sw.assets.hits + state.sw.assets.fetches + extSw.hits + extSw.fetches + state.sw.other.hits + state.sw.other.fetches) > 0;
             const hasSwController = Boolean(typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.controller);
 
             const localNetworkBytes = hasSwTelemetry ? swNetworkBytes : directSameOriginBytes;
@@ -495,6 +503,8 @@
             lines.push('[1] 이미지 & 정적 파일 (SW 계측)');
             lines.push(`- SW 이미지: 캐시히트 ${st.sw.images.hits}건 / 실제다운 ${st.sw.images.fetches}건 (${formatBytes(st.sw.images.bytes)}) · 히트율 ${swImgHitRate}%`);
             lines.push(`- SW JS/CSS: 캐시히트 ${st.sw.assets.hits}건 / 실제다운 ${st.sw.assets.fetches}건 (${formatBytes(st.sw.assets.bytes)})`);
+            const extSw = st.sw.external || { hits: 0, fetches: 0, bytes: 0 };
+            lines.push(`- SW 외부 CDN(국기/폰트 등): 캐시히트 ${extSw.hits}건 / 실제다운 ${extSw.fetches}건 (${formatBytes(extSw.bytes)})`);
             lines.push(`- SW 기타(HTML 등): 캐시히트 ${st.sw.other.hits}건 / 실제다운 ${st.sw.other.fetches}건 (${formatBytes(st.sw.other.bytes)})`);
             lines.push(`- Performance API 내부 이미지: 총 ${st.resources.sameOriginImages.count}건 (캐시 ${st.resources.sameOriginImages.cachedCount} / 직접전송 ${formatBytes(st.resources.sameOriginImages.transferBytes)})`);
             lines.push('');

@@ -33,8 +33,24 @@ function calculateUserTeamOvr(user) {
     return 70 + (lvl > 15 ? 15 : lvl);
 }
 
-// 친구 탭 진입 시 초기화 함수 (24시간 로컬 캐싱 적용)
+// 친구 탭 진입 시 초기화 함수 (데이터 절약을 위해 일시 비활성화)
 async function initFriendTab(forceRefresh = false) {
+    friendUsersList = [];
+    const listScrollEl = document.getElementById('friendListScroll');
+    if (listScrollEl) {
+        listScrollEl.innerHTML = `
+            <tr>
+                <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem 0; font-size: 0.85rem;">
+                    데이터 절약을 위해 친구 순위표 기능이 일시 비활성화되었습니다.
+                </td>
+            </tr>
+        `;
+    }
+    return [];
+}
+
+// Legacy friend tab loader preserved below for reference (unreachable while disabled)
+async function _legacyInitFriendTabDisabled(forceRefresh = false) {
     const listScrollEl = document.getElementById('friendListScroll');
     if (listScrollEl) {
         listScrollEl.innerHTML = `

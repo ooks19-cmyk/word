@@ -353,8 +353,13 @@ const dbService = {
         }
     },
 
-    // 실시간 순위표 수집을 위한 가벼운 전체 랭킹 조회 인터페이스
+    // 실시간 순위표 수집을 위한 전체 랭킹 조회 인터페이스 (데이터 절약을 위해 비활성화)
     async fetchRankings() {
+        console.log('🌱 [Data Saver] fetchRankings() 비활성화됨: 전체 유저 컬렉션 조회를 건너뜁니다 (0 B).');
+        return [];
+    },
+
+    async _legacyFetchRankingsDisabled() {
         if (this.isFirebase) {
             try {
                 const snapshot = await this.firestore.collection('fc_star_users').get();
@@ -412,6 +417,9 @@ const dbService = {
                 isMock: true
             }
         ];
+
+        console.log('🌱 [Data Saver] fetchFriendlyOpponents() 비활성화됨: 전체 유저 컬렉션 조회 대신 로컬 기본 상대를 반환합니다 (0 B).');
+        return fallbackOpponents.slice(0, 3);
 
         // 날짜/시간 정밀 변환 헬퍼 (Firestore Timestamp 객체 혹은 다양한 규격 지원)
         const safeGetDate = (dateVal) => {
