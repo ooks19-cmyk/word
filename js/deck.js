@@ -33,7 +33,7 @@ function filterDeckByPosition(category) {
         try { playClickSound(); } catch (e) {}
     }
 
-    renderDeck();
+    renderDeck(false);
 }
 
 // 보관함 포지션 필터 변경
@@ -54,7 +54,100 @@ function filterStorageByPosition(category) {
         try { playClickSound(); } catch (e) {}
     }
 
-    renderStorageDeck();
+    renderStorageDeck(false);
+}
+
+// 리렌더링 중 그리드 높이 붕괴 및 브라우저 스크롤 초기화 방지 헬퍼
+function renderGridWithScrollLock(grid, preserveScroll, buildFragmentFn) {
+    if (!grid) return;
+    const shouldLock = preserveScroll !== false;
+    const savedScrollY = shouldLock ? (window.scrollY || window.pageYOffset || 0) : 0;
+
+    if (shouldLock) {
+        const prevHeight = grid.offsetHeight;
+        if (prevHeight > 0) {
+            grid.style.minHeight = `${prevHeight}px`;
+        }
+    }
+
+    const fragment = document.createDocumentFragment();
+    buildFragmentFn(fragment);
+
+    const existingCards = grid.querySelectorAll('.deck-card-wrapper');
+    existingCards.forEach(el => el.remove());
+    grid.appendChild(fragment);
+
+    if (shouldLock) {
+        window.scrollTo(0, savedScrollY);
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(() => {
+                window.scrollTo(0, savedScrollY);
+                grid.style.minHeight = '';
+            });
+        } else {
+            grid.style.minHeight = '';
+        }
+    } else {
+        grid.style.minHeight = '';
+    }
+}
+
+// 카드 래퍼에 단계별 확정 강화 버튼 또는 MAX 배지 추가
+function appendUpgradeStepControl(wrapper, key, deckCardObj) {
+    if (!deckCardObj) return;
+    const currentAwk = deckCardObj.awakening || 0;
+    if (currentAwk < 6) {
+        const nextAwk = currentAwk + 1;
+        const cost = nextAwk;
+        const upgradeBtn = document.createElement('button');
+        upgradeBtn.type = 'button';
+        upgradeBtn.className = 'btn-quick-upgrade-step';
+        upgradeBtn.style.marginTop = '0.8rem';
+        upgradeBtn.style.width = '100%';
+        upgradeBtn.style.padding = '0.55rem 0.8rem';
+        upgradeBtn.style.background = 'linear-gradient(135deg, #ffd700, #ff9f43)';
+        upgradeBtn.style.border = 'none';
+        upgradeBtn.style.borderRadius = '10px';
+        upgradeBtn.style.color = '#080a10';
+        upgradeBtn.style.fontWeight = '800';
+        upgradeBtn.style.fontSize = '0.82rem';
+        upgradeBtn.style.cursor = 'pointer';
+        upgradeBtn.style.display = 'flex';
+        upgradeBtn.style.alignItems = 'center';
+        upgradeBtn.style.justifyContent = 'center';
+        upgradeBtn.style.gap = '6px';
+        upgradeBtn.style.boxShadow = '0 4px 12px rgba(255, 159, 67, 0.3)';
+        upgradeBtn.style.transition = 'all 0.2s';
+        upgradeBtn.innerHTML = `<i class="fa-solid fa-bolt" style="color: #080a10;"></i> ★${nextAwk} 강화 (${cost} FP)`;
+
+        upgradeBtn.onclick = (e) => {
+            e.stopPropagation();
+            upgradeCardStep(key);
+        };
+        upgradeBtn.onmouseover = () => { upgradeBtn.style.transform = 'scale(1.03)'; };
+        upgradeBtn.onmouseout = () => { upgradeBtn.style.transform = 'none'; };
+
+        wrapper.appendChild(upgradeBtn);
+    } else {
+        const maxBadge = document.createElement('div');
+        maxBadge.className = 'badge-max-upgrade';
+        maxBadge.style.marginTop = '0.8rem';
+        maxBadge.style.width = '100%';
+        maxBadge.style.padding = '0.45rem 0.6rem';
+        maxBadge.style.background = 'rgba(255, 215, 0, 0.12)';
+        maxBadge.style.border = '1px solid rgba(255, 215, 0, 0.35)';
+        maxBadge.style.borderRadius = '10px';
+        maxBadge.style.color = '#ffd700';
+        maxBadge.style.fontWeight = '800';
+        maxBadge.style.fontSize = '0.78rem';
+        maxBadge.style.textAlign = 'center';
+        maxBadge.style.display = 'flex';
+        maxBadge.style.alignItems = 'center';
+        maxBadge.style.justifyContent = 'center';
+        maxBadge.style.gap = '5px';
+        maxBadge.innerHTML = `<i class="fa-solid fa-crown" style="color: #ffd700;"></i> ★6 MAX 강화`;
+        wrapper.appendChild(maxBadge);
+    }
 }
 
 // 카드 DOM 요소 생성 헬퍼 함수
@@ -171,14 +264,11 @@ function createCardDOM(key, awakened) {
     return cardEl;
 }
 
-// 5. RENDER COLLECTION DECK (보관된 카드 제외 및 포지션 필터링 반영)
-function renderDeck() {
+// 5. RENDER COLLECTION DECK (보관된 카드 제외 및 포지션 필터링 반영, 스크롤 위치 보존)
+function renderDeck(preserveScroll = true) {
     const grid = document.getElementById('deckGrid');
     const placeholder = document.getElementById('emptyDeckPlaceholder');
     if (!grid) return;
-
-    const existingCards = grid.querySelectorAll('.deck-card-wrapper');
-    existingCards.forEach(el => el.remove());
 
     // 1. 보관되지 않은 활성 카드 추출
     const activeKeys = Object.keys(playerDeck).filter(k => !playerDeck[k].isStored);
@@ -198,24 +288,27 @@ function renderDeck() {
         return ratingB - ratingA;
     });
 
-    if (filteredKeys.length === 0) {
-        if (placeholder) {
-            placeholder.style.display = 'flex';
-            if (activeKeys.length > 0) {
-                placeholder.innerHTML = `
-                    <i class="fa-regular fa-folder-open"></i>
-                    <h3>선택한 포지션(${currentDeckPositionFilter})의 카드가 없습니다</h3>
-                    <p>'전체' 버튼을 누르거나 다른 포지션 필터를 선택해보세요.</p>
-                `;
-            } else {
-                placeholder.innerHTML = `
-                    <i class="fa-regular fa-folder-open"></i>
-                    <h3>아직 수집한 카드가 없습니다</h3>
-                    <p>'카드 뽑기' 탭으로 이동하여 축구 스타 카드를 수집해보세요!</p>
-                `;
+    renderGridWithScrollLock(grid, preserveScroll, (fragment) => {
+        if (filteredKeys.length === 0) {
+            if (placeholder) {
+                placeholder.style.display = 'flex';
+                if (activeKeys.length > 0) {
+                    placeholder.innerHTML = `
+                        <i class="fa-regular fa-folder-open"></i>
+                        <h3>선택한 포지션(${currentDeckPositionFilter})의 카드가 없습니다</h3>
+                        <p>'전체' 버튼을 누르거나 다른 포지션 필터를 선택해보세요.</p>
+                    `;
+                } else {
+                    placeholder.innerHTML = `
+                        <i class="fa-regular fa-folder-open"></i>
+                        <h3>아직 수집한 카드가 없습니다</h3>
+                        <p>'카드 뽑기' 탭으로 이동하여 축구 스타 카드를 수집해보세요!</p>
+                    `;
+                }
             }
+            return;
         }
-    } else {
+
         if (placeholder) placeholder.style.display = 'none';
 
         filteredKeys.forEach(key => {
@@ -238,76 +331,20 @@ function renderDeck() {
             wrapper.appendChild(storageBtn);
 
             // 단계별 100% 확정 강화 버튼 (+1강 1 FP ~ +6강 6 FP, 최대 +6강)
-            const deckCardObj = playerDeck[key];
-            if (deckCardObj) {
-                const currentAwk = deckCardObj.awakening || 0;
-                if (currentAwk < 6) {
-                    const nextAwk = currentAwk + 1;
-                    const cost = nextAwk;
-                    const upgradeBtn = document.createElement('button');
-                    upgradeBtn.className = 'btn-quick-upgrade-step';
-                    upgradeBtn.style.marginTop = '0.8rem';
-                    upgradeBtn.style.width = '100%';
-                    upgradeBtn.style.padding = '0.55rem 0.8rem';
-                    upgradeBtn.style.background = 'linear-gradient(135deg, #ffd700, #ff9f43)';
-                    upgradeBtn.style.border = 'none';
-                    upgradeBtn.style.borderRadius = '10px';
-                    upgradeBtn.style.color = '#080a10';
-                    upgradeBtn.style.fontWeight = '800';
-                    upgradeBtn.style.fontSize = '0.82rem';
-                    upgradeBtn.style.cursor = 'pointer';
-                    upgradeBtn.style.display = 'flex';
-                    upgradeBtn.style.alignItems = 'center';
-                    upgradeBtn.style.justifyContent = 'center';
-                    upgradeBtn.style.gap = '6px';
-                    upgradeBtn.style.boxShadow = '0 4px 12px rgba(255, 159, 67, 0.3)';
-                    upgradeBtn.style.transition = 'all 0.2s';
-                    upgradeBtn.innerHTML = `<i class="fa-solid fa-bolt" style="color: #080a10;"></i> ★${nextAwk} 강화 (${cost} FP)`;
+            appendUpgradeStepControl(wrapper, key, playerDeck[key]);
 
-                    upgradeBtn.onclick = (e) => {
-                        e.stopPropagation();
-                        upgradeCardStep(key);
-                    };
-                    upgradeBtn.onmouseover = () => { upgradeBtn.style.transform = 'scale(1.03)'; };
-                    upgradeBtn.onmouseout = () => { upgradeBtn.style.transform = 'none'; };
-
-                    wrapper.appendChild(upgradeBtn);
-                } else {
-                    const maxBadge = document.createElement('div');
-                    maxBadge.className = 'badge-max-upgrade';
-                    maxBadge.style.marginTop = '0.8rem';
-                    maxBadge.style.width = '100%';
-                    maxBadge.style.padding = '0.45rem 0.6rem';
-                    maxBadge.style.background = 'rgba(255, 215, 0, 0.12)';
-                    maxBadge.style.border = '1px solid rgba(255, 215, 0, 0.35)';
-                    maxBadge.style.borderRadius = '10px';
-                    maxBadge.style.color = '#ffd700';
-                    maxBadge.style.fontWeight = '800';
-                    maxBadge.style.fontSize = '0.78rem';
-                    maxBadge.style.textAlign = 'center';
-                    maxBadge.style.display = 'flex';
-                    maxBadge.style.alignItems = 'center';
-                    maxBadge.style.justifyContent = 'center';
-                    maxBadge.style.gap = '5px';
-                    maxBadge.innerHTML = `<i class="fa-solid fa-crown" style="color: #ffd700;"></i> ★6 MAX 강화`;
-                    wrapper.appendChild(maxBadge);
-                }
-            }
-
-            grid.appendChild(wrapper);
+            fragment.appendChild(wrapper);
         });
-    }
+    });
+
     updateTotalCardCount();
 }
 
-// 5.1 RENDER STORAGE DECK (보관된 카드들만 전용 그리드에 렌더링 + 포지션 필터링 적용)
-function renderStorageDeck() {
+// 5.1 RENDER STORAGE DECK (보관된 카드들만 전용 그리드에 렌더링 + 포지션 필터링 및 스크롤 보존)
+function renderStorageDeck(preserveScroll = true) {
     const grid = document.getElementById('storageGrid');
     const placeholder = document.getElementById('emptyStoragePlaceholder');
     if (!grid) return;
-
-    const existingCards = grid.querySelectorAll('.deck-card-wrapper');
-    existingCards.forEach(el => el.remove());
 
     // 1. 보관된 카드들 추출
     const storedKeys = Object.keys(playerDeck).filter(k => playerDeck[k].isStored === true);
@@ -327,24 +364,27 @@ function renderStorageDeck() {
         return ratingB - ratingA;
     });
 
-    if (filteredKeys.length === 0) {
-        if (placeholder) {
-            placeholder.style.display = 'flex';
-            if (storedKeys.length > 0) {
-                placeholder.innerHTML = `
-                    <i class="fa-solid fa-box-open" style="font-size: 3rem; color: #64748b; margin-bottom: 0.8rem;"></i>
-                    <h3>선택한 포지션(${currentStoragePositionFilter})의 보관 카드가 없습니다</h3>
-                    <p>'전체' 버튼을 누르거나 다른 포지션 필터를 선택해보세요.</p>
-                `;
-            } else {
-                placeholder.innerHTML = `
-                    <i class="fa-solid fa-box-open" style="font-size: 3rem; color: #64748b; margin-bottom: 0.8rem;"></i>
-                    <h3>보관함이 비어 있습니다</h3>
-                    <p>내 컬렉션 카드 우측 하단의 📦 버튼을 눌러 보관할 수 있습니다.</p>
-                `;
+    renderGridWithScrollLock(grid, preserveScroll, (fragment) => {
+        if (filteredKeys.length === 0) {
+            if (placeholder) {
+                placeholder.style.display = 'flex';
+                if (storedKeys.length > 0) {
+                    placeholder.innerHTML = `
+                        <i class="fa-solid fa-box-open" style="font-size: 3rem; color: #64748b; margin-bottom: 0.8rem;"></i>
+                        <h3>선택한 포지션(${currentStoragePositionFilter})의 보관 카드가 없습니다</h3>
+                        <p>'전체' 버튼을 누르거나 다른 포지션 필터를 선택해보세요.</p>
+                    `;
+                } else {
+                    placeholder.innerHTML = `
+                        <i class="fa-solid fa-box-open" style="font-size: 3rem; color: #64748b; margin-bottom: 0.8rem;"></i>
+                        <h3>보관함이 비어 있습니다</h3>
+                        <p>내 컬렉션 카드 우측 하단의 📦 버튼을 눌러 보관할 수 있습니다.</p>
+                    `;
+                }
             }
+            return;
         }
-    } else {
+
         if (placeholder) placeholder.style.display = 'none';
 
         filteredKeys.forEach(key => {
@@ -367,65 +407,12 @@ function renderStorageDeck() {
             wrapper.appendChild(restoreBtn);
 
             // 보관함 카드 단계별 강화 버튼
-            const storageCardObj = playerDeck[key];
-            if (storageCardObj) {
-                const currentAwk = storageCardObj.awakening || 0;
-                if (currentAwk < 6) {
-                    const nextAwk = currentAwk + 1;
-                    const cost = nextAwk;
-                    const upgradeBtn = document.createElement('button');
-                    upgradeBtn.className = 'btn-quick-upgrade-step';
-                    upgradeBtn.style.marginTop = '0.8rem';
-                    upgradeBtn.style.width = '100%';
-                    upgradeBtn.style.padding = '0.55rem 0.8rem';
-                    upgradeBtn.style.background = 'linear-gradient(135deg, #ffd700, #ff9f43)';
-                    upgradeBtn.style.border = 'none';
-                    upgradeBtn.style.borderRadius = '10px';
-                    upgradeBtn.style.color = '#080a10';
-                    upgradeBtn.style.fontWeight = '800';
-                    upgradeBtn.style.fontSize = '0.82rem';
-                    upgradeBtn.style.cursor = 'pointer';
-                    upgradeBtn.style.display = 'flex';
-                    upgradeBtn.style.alignItems = 'center';
-                    upgradeBtn.style.justifyContent = 'center';
-                    upgradeBtn.style.gap = '6px';
-                    upgradeBtn.style.boxShadow = '0 4px 12px rgba(255, 159, 67, 0.3)';
-                    upgradeBtn.style.transition = 'all 0.2s';
-                    upgradeBtn.innerHTML = `<i class="fa-solid fa-bolt" style="color: #080a10;"></i> ★${nextAwk} 강화 (${cost} FP)`;
+            appendUpgradeStepControl(wrapper, key, playerDeck[key]);
 
-                    upgradeBtn.onclick = (e) => {
-                        e.stopPropagation();
-                        upgradeCardStep(key);
-                    };
-                    upgradeBtn.onmouseover = () => { upgradeBtn.style.transform = 'scale(1.03)'; };
-                    upgradeBtn.onmouseout = () => { upgradeBtn.style.transform = 'none'; };
-
-                    wrapper.appendChild(upgradeBtn);
-                } else {
-                    const maxBadge = document.createElement('div');
-                    maxBadge.className = 'badge-max-upgrade';
-                    maxBadge.style.marginTop = '0.8rem';
-                    maxBadge.style.width = '100%';
-                    maxBadge.style.padding = '0.45rem 0.6rem';
-                    maxBadge.style.background = 'rgba(255, 215, 0, 0.12)';
-                    maxBadge.style.border = '1px solid rgba(255, 215, 0, 0.35)';
-                    maxBadge.style.borderRadius = '10px';
-                    maxBadge.style.color = '#ffd700';
-                    maxBadge.style.fontWeight = '800';
-                    maxBadge.style.fontSize = '0.78rem';
-                    maxBadge.style.textAlign = 'center';
-                    maxBadge.style.display = 'flex';
-                    maxBadge.style.alignItems = 'center';
-                    maxBadge.style.justifyContent = 'center';
-                    maxBadge.style.gap = '5px';
-                    maxBadge.innerHTML = `<i class="fa-solid fa-crown" style="color: #ffd700;"></i> ★6 MAX 강화`;
-                    wrapper.appendChild(maxBadge);
-                }
-            }
-
-            grid.appendChild(wrapper);
+            fragment.appendChild(wrapper);
         });
-    }
+    });
+
     updateTotalCardCount();
 }
 
@@ -645,28 +632,68 @@ function updateTotalCardCount() {
     });
 }
 
-// 5.6 단계별 100% 확정 강화 시스템 (+1강 1 FP ~ +6강 6 FP, 최대 +6강)
-function upgradeCardStep(cardId) {
-    if (typeof playerDeck === 'undefined' || !playerDeck[cardId]) return;
+// 5.6 단계별 100% 확정 강화 시스템 (+1강 1 FP ~ +6강 6 FP, 최대 +6강) - 스크롤 보존 인앱 팝업
+let pendingDeckUpgradeState = null;
 
-    const cardObj = playerDeck[cardId];
-    const currentAwk = cardObj.awakening || 0;
-    if (currentAwk >= 6) {
-        alert("이미 최대 강화(★6) 단계에 도달한 선수입니다.");
+function openDeckUpgradeModal({ title, message, meta, mode }) {
+    const modal = document.getElementById('deckUpgradeModal');
+    const titleEl = document.getElementById('deckUpgradeTitle');
+    const msgEl = document.getElementById('deckUpgradeMessage');
+    const metaEl = document.getElementById('deckUpgradeMeta');
+    const cancelBtn = document.getElementById('btnDeckUpgradeCancel');
+    const confirmBtn = document.getElementById('btnDeckUpgradeConfirm');
+    const okBtn = document.getElementById('btnDeckUpgradeOk');
+    if (!modal || !titleEl || !msgEl || !metaEl) return false;
+
+    titleEl.textContent = title || '⚡ 선수 카드 강화';
+    msgEl.textContent = message || '';
+    metaEl.textContent = meta || '';
+
+    const isConfirm = mode === 'confirm';
+    if (cancelBtn) cancelBtn.style.display = isConfirm ? 'inline-flex' : 'none';
+    if (confirmBtn) confirmBtn.style.display = isConfirm ? 'inline-flex' : 'none';
+    if (okBtn) okBtn.style.display = isConfirm ? 'none' : 'inline-flex';
+
+    modal.style.display = 'flex';
+    modal.classList.add('active');
+    return true;
+}
+
+function closeDeckUpgradeModal() {
+    const savedScrollY = (pendingDeckUpgradeState && typeof pendingDeckUpgradeState.scrollY === 'number')
+        ? pendingDeckUpgradeState.scrollY
+        : (window.scrollY || window.pageYOffset || 0);
+
+    const modal = document.getElementById('deckUpgradeModal');
+    if (modal) {
+        modal.style.display = 'none';
+        modal.classList.remove('active');
+    }
+    pendingDeckUpgradeState = null;
+    window.scrollTo(0, savedScrollY);
+    if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => window.scrollTo(0, savedScrollY));
+    }
+}
+
+function confirmDeckCardUpgrade() {
+    if (!pendingDeckUpgradeState || !pendingDeckUpgradeState.cardId) {
+        closeDeckUpgradeModal();
         return;
     }
 
-    const nextAwk = currentAwk + 1;
-    const cost = nextAwk; // +1강 1 FP, +2강 2 FP, ..., +6강 6 FP
-
-    if (typeof userPoints === 'undefined' || userPoints < cost) {
-        alert(`보유 포인트(FP)가 부족합니다. (${cost} FP 필요 / 현재 보유: ${userPoints || 0} FP)`);
+    const { cardId, nextAwk, cost, cardName, scrollY } = pendingDeckUpgradeState;
+    const savedScrollY = typeof scrollY === 'number' ? scrollY : (window.scrollY || window.pageYOffset || 0);
+    const cardObj = (typeof playerDeck !== 'undefined') ? playerDeck[cardId] : null;
+    if (!cardObj || (cardObj.awakening || 0) >= 6 || typeof userPoints === 'undefined' || userPoints < cost) {
+        openDeckUpgradeModal({
+            title: '⚠️ 강화 불가',
+            message: '보유 포인트 또는 강화 가능 상태를 다시 확인해 주세요.',
+            meta: `현재 보유 포인트: ${typeof userPoints !== 'undefined' ? userPoints : 0} FP`,
+            mode: 'info'
+        });
         return;
     }
-
-    const cardName = cardObj.card?.name || (typeof CARDS_DATABASE !== 'undefined' && CARDS_DATABASE[cardId]?.name) || "선수";
-    const confirmUpgrade = confirm(`정말로 ${cost} FP를 소모하여 '${cardName}' 선수를 ★${nextAwk} 단계로 강화하시겠습니까?\n(100% 확률로 확정 성공)`);
-    if (!confirmUpgrade) return;
 
     userPoints -= cost;
     cardObj.awakening = nextAwk;
@@ -681,18 +708,71 @@ function upgradeCardStep(cardId) {
     }
 
     renderUserPoints();
-    renderDeck();
-    renderStorageDeck();
+    renderDeck(true);
+    renderStorageDeck(true);
     renderSquadFormation();
     if (typeof syncJeonbukOvr === 'function') syncJeonbukOvr();
     if (typeof updateMatchPreviewBoard === 'function') updateMatchPreviewBoard();
+
+    window.scrollTo(0, savedScrollY);
+    if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => window.scrollTo(0, savedScrollY));
+    }
 
     // 파티클 성공 효과
     if (typeof celebrateQuizSuccess === 'function') {
         celebrateQuizSuccess();
     }
 
-    alert(`🎉 '${cardName}' 선수가 ★${nextAwk} 단계로 성공적으로 강화되었습니다! (100% 확정 성공) 🎉`);
+    pendingDeckUpgradeState = { scrollY: savedScrollY };
+    openDeckUpgradeModal({
+        title: '🎉 강화 성공! 🎉',
+        message: `'${cardName}' 선수가 ★${nextAwk} 단계로 성공적으로 강화되었습니다!`,
+        meta: `100% 확정 성공 · 남은 보유 포인트: ${userPoints} FP`,
+        mode: 'info'
+    });
+}
+
+function upgradeCardStep(cardId) {
+    if (typeof playerDeck === 'undefined' || !playerDeck[cardId]) return;
+
+    const savedScrollY = window.scrollY || window.pageYOffset || 0;
+    const cardObj = playerDeck[cardId];
+    const currentAwk = cardObj.awakening || 0;
+    const cardName = cardObj.card?.name || (typeof CARDS_DATABASE !== 'undefined' && CARDS_DATABASE[cardId]?.name) || "선수";
+
+    if (currentAwk >= 6) {
+        pendingDeckUpgradeState = { scrollY: savedScrollY };
+        openDeckUpgradeModal({
+            title: '👑 최대 강화 완료',
+            message: `'${cardName}' 선수는 이미 최대 강화(★6) 단계입니다.`,
+            meta: '현재 보유 강화: ★6 MAX',
+            mode: 'info'
+        });
+        return;
+    }
+
+    const nextAwk = currentAwk + 1;
+    const cost = nextAwk; // +1강 1 FP, +2강 2 FP, ..., +6강 6 FP
+
+    if (typeof userPoints === 'undefined' || userPoints < cost) {
+        pendingDeckUpgradeState = { scrollY: savedScrollY };
+        openDeckUpgradeModal({
+            title: '⚠️ 포인트 부족',
+            message: `보유 포인트(FP)가 부족합니다. (${cost} FP 필요)`,
+            meta: `현재 보유 포인트: ${typeof userPoints !== 'undefined' ? userPoints : 0} FP`,
+            mode: 'info'
+        });
+        return;
+    }
+
+    pendingDeckUpgradeState = { cardId, currentAwk, nextAwk, cost, cardName, scrollY: savedScrollY };
+    openDeckUpgradeModal({
+        title: '⚡ 선수 카드 강화',
+        message: `${cost} FP를 소모하여 '${cardName}' 선수를 ★${currentAwk} → ★${nextAwk} 단계로 강화하시겠습니까?`,
+        meta: `100% 확정 성공 · 현재 보유: ${userPoints} FP (강화 후 ${userPoints - cost} FP)`,
+        mode: 'confirm'
+    });
 }
 
 // 기존 함수 하위 호환

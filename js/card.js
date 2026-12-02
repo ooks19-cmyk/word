@@ -33,6 +33,57 @@ function getAwakenedCard(cardId, deck = playerDeck) {
     return awakenedCard;
 }
 
+// 16진수 색상(#RGB / #RRGGBB)을 6자리 #rrggbb로 정규화 및 명도(0~255) 계산
+function normalizeHexColor6(hex) {
+    if (typeof hex !== 'string') return '';
+    const trimmed = hex.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toLowerCase();
+    if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
+        const [, r, g, b] = trimmed.toLowerCase();
+        return `#${r}${r}${g}${g}${b}${b}`;
+    }
+    return '';
+}
+
+function getHexColorLuminance(hex) {
+    const norm = normalizeHexColor6(hex);
+    if (!norm) return -1;
+    const r = parseInt(norm.slice(1, 3), 16);
+    const g = parseInt(norm.slice(3, 5), 16);
+    const b = parseInt(norm.slice(5, 7), 16);
+    return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
+// 어두운 theme.primary(#000000 등) 사용 시 secondary/glow/등급 기본 색상으로 후광 자동 보정
+function resolvePortraitGlowColor(cardData) {
+    const theme = (cardData && cardData.theme) || {};
+    const rarity = (cardData && cardData.rarity) || 'normal';
+    const rarityFallbackMap = {
+        legend: '#d4af37',
+        worldclass: '#00b4d8',
+        super: '#ff007f',
+        special: '#da1a32',
+        normal: '#00b4d8'
+    };
+
+    const primaryHex = normalizeHexColor6(theme.primary);
+    if (primaryHex && getHexColorLuminance(primaryHex) >= 35) {
+        return primaryHex;
+    }
+
+    const secondaryHex = normalizeHexColor6(theme.secondary);
+    if (secondaryHex && getHexColorLuminance(secondaryHex) >= 45) {
+        return secondaryHex;
+    }
+
+    const glowHex = normalizeHexColor6(theme.glow);
+    if (glowHex && getHexColorLuminance(glowHex) >= 45) {
+        return glowHex;
+    }
+
+    return rarityFallbackMap[rarity] || rarityFallbackMap.normal;
+}
+
 // 3. GENERATING DECORATED REAL PORTRAIT CARD HTML
 function generateCardHTML(cardData) {
     const awk = cardData.awakening || 0;
@@ -96,6 +147,7 @@ function generateCardHTML(cardData) {
     }
 
     const superSparkleLayer = (rarity === 'super') ? '<div class="card-super-sparkle-layer"></div>' : '';
+    const portraitGlowColor = resolvePortraitGlowColor(cardData);
 
     const rarityBadgeHTML = `
         <div class="card-rarity-badge" style="
@@ -175,13 +227,13 @@ function generateCardHTML(cardData) {
         
         <!-- Decorated Image Frame (Real Player Portrait with neon background, frame border, and hologram badge) -->
         <div class="card-image-container ${imageGradeClass}">
-            <div class="card-portrait-background" style="background: radial-gradient(circle at 50% 40%, ${cardData.theme.primary}aa 0%, #080a10 85%);">
+            <div class="card-portrait-background" style="background: radial-gradient(circle at 50% 40%, ${portraitGlowColor}aa 0%, transparent 82%);">
                 <!-- Tech grid line overlay inside portrait -->
                 <div class="portrait-grid"></div>
             </div>
             
             <img src="${cardData.image}" alt="${cardData.name}" class="card-player-img" loading="lazy" decoding="async" onerror="this.src='https://placehold.co/320x320/005a3c/ffd700?text=${encodeURIComponent(cardData.name)}'">
-            <div class="card-badge-glow" style="background: radial-gradient(circle, ${cardData.theme.glow}33 0%, transparent 70%);"></div>
+            <div class="card-badge-glow" style="background: radial-gradient(circle, ${cardData.theme.glow}4d 0%, transparent 70%);"></div>
             <div class="card-club" style="color: ${cardData.theme.glow}; font-weight: 800; font-size: 0.75rem; letter-spacing: 1px;">${cardData.club}</div>
         </div>
         

@@ -2,7 +2,7 @@
 (function (global) {
     'use strict';
 
-    const APP_VERSION = 'v505';
+    const APP_VERSION = 'v506';
     const KEY_UNSYNCED = 'fc_star_unsynced_changes';
     const KEY_LAST_BACKUP_AT = 'fc_star_last_cloud_backup_at';
     const KEY_LAST_WIFI_SYNC_DATE = 'fc_star_last_wifi_auto_sync_date';

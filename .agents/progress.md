@@ -1,4 +1,32 @@
 ## 현재 작업
+- 목표: 카드 후광 어두운 theme.primary 자동 보정(방안 A) 및 덱 강화 스크롤 위치 유지(v506) 완료
+- 상태: 완료 (로컬 검증 완료, Git 푸시 대기)
+- 주요 변경 및 검증 결과:
+  1. **어두운 `theme.primary` 카드 후광 자동 보정 (`js/card.js`, `index.html`)**:
+     - `normalizeHexColor6()`, `getHexColorLuminance()`, `resolvePortraitGlowColor()` 추가: `theme.primary` 명도가 `35` 미만(`#000000`, `#000a20`, `#14002e`, `#141414` 등)인 경우 `secondary` → `glow` → 등급별 기본색(`legend #d4af37`, `worldclass #00b4d8`, `super #ff007f`, `special #da1a32`) 순으로 자동 대체.
+     - `.card-portrait-background` 바깥쪽 색상을 `transparent 82%`로 변경해 부모 `.card-image-container.grade-*` 등급 후광을 가리지 않고 합성, `.card-badge-glow` 밝기 소폭 보강 (`js/card.js?v=2.7`).
+  2. **덱 화면 강화 시 스크롤 위치 유지 (`js/deck.js`, `index.html`, `app.js`)**:
+     - `renderGridWithScrollLock()`, `appendUpgradeStepControl()`, `#deckUpgradeModal` 인앱 팝업으로 강화 팝업·완료 전후 스크롤 위치 고정 (`js/deck.js?v=3.3`, `app.js?v=4.8`, `version.json`/`sw.js`/`js/offline_sync.js` `v506`).
+  3. **검증 (`tests/test_offline_mode.py`, `tests/test_difficulty_dashboard.py`)**:
+     - `python -m unittest discover -s tests -p "test_*.py" -v`: 18/18 ALL PASS (`1.262s`), `git diff --check` 결함 0건.
+- 다음 단계: 사용자 확인 후 지시 시 `main` 브랜치 커밋·푸시
+
+## 이전 작업
+- 목표: 덱 화면 선수 강화 시 스크롤 위치 유지(강화 팝업 포함) 구현 및 PWA 캐시 v506 동기화
+- 상태: 완료 (로컬 검증 완료, Git 푸시 대기)
+- 주요 변경 및 검증 결과:
+  1. **무붕괴 리렌더링·스크롤 고정 (`js/deck.js`)**:
+     - `renderGridWithScrollLock()` 추가: 리렌더링 전 `window.scrollY`와 `grid.offsetHeight`를 저장해 `grid.style.minHeight`로 높이를 고정하고, `DocumentFragment`에 카드 DOM을 선조립한 뒤 일괄 교체 및 동기·`requestAnimationFrame` 이중 `window.scrollTo`로 스크롤 점프를 원천 차단.
+     - `renderDeck(preserveScroll = true)`, `renderStorageDeck(preserveScroll = true)`에 적용(필터 전환 시에는 `false`), 중복 강화 버튼 렌더링을 `appendUpgradeStepControl()` 헬퍼로 통합 (`js/deck.js?v=3.3`).
+  2. **인앱 강화 팝업 모달 (`index.html`, `js/deck.js`, `app.js`)**:
+     - 네이티브 `confirm()`/`alert()` 대신 고정 오버레이 모달 `#deckUpgradeModal` (`openDeckUpgradeModal`, `confirmDeckCardUpgrade`, `closeDeckUpgradeModal`)을 도입해 강화 확인·완료 팝업 중에도 배경 스크롤 위치를 그대로 유지 (`app.js?v=4.8` 뒤로가기 지원 포함).
+  3. **PWA 업데이트 버전 동기화 (`version.json`, `sw.js`, `js/offline_sync.js`, `index.html`)**:
+     - `v505` → `v506` 상향 및 `tests/test_offline_mode.py` `test_12_deck_upgrade_scroll_preservation` 신설.
+  4. **검증 (`tests/test_offline_mode.py`, `tests/test_difficulty_dashboard.py`)**:
+     - `python -m unittest discover -s tests -p "test_*.py" -v`: 17/17 ALL PASS (`1.230s`), `git diff --check` 결함 0건.
+- 다음 단계: 사용자 확인 후 지시 시 `main` 브랜치 커밋·푸시
+
+## 이전 작업
 - 목표: 아이디별 백업 상태 키 분리 및 빠른 계정 전환 기능 보강 (로컬 적용 · 푸시 대기)
 - 상태: 완료 (푸시 제외, 사용자 확인 대기)
 - 주요 변경 및 검증 결과:

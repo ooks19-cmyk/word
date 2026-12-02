@@ -16,7 +16,7 @@ class TestOfflineFirstHybridMode(unittest.TestCase):
         offline_js = (ROOT / "js" / "offline_sync.js").read_text(encoding="utf-8")
 
         app_ver = version_data.get("appVersion")
-        self.assertEqual(app_ver, "v505")
+        self.assertEqual(app_ver, "v506")
         self.assertEqual(version_data.get("difficultyUpdatedAt"), diff_data.get("updatedAt"))
         self.assertIn(f"const CACHE_NAME = 'fc-star-{app_ver}';", sw_js)
         self.assertIn(f"const APP_VERSION = '{app_ver}';", offline_js)
@@ -128,7 +128,7 @@ class TestOfflineFirstHybridMode(unittest.TestCase):
         for legacy_id in ["headerDataSaverBadge", "dataSaverCheckbox", "dataSaverStatusDesc", "data-saver-card"]:
             self.assertNotIn(legacy_id, index_html)
 
-        self.assertIn('src="js/offline_sync.js?v=1.3"', index_html)
+        self.assertIn('src="js/offline_sync.js?v=1.4"', index_html)
         self.assertLess(
             index_html.index('src="js/auth.js'),
             index_html.index('src="js/offline_sync.js'),
@@ -174,6 +174,42 @@ class TestOfflineFirstHybridMode(unittest.TestCase):
         self.assertIn("overflow-y: auto !important;", global_css)
         self.assertIn("min-height: 0;", global_css)
         self.assertIn("overscroll-behavior: contain;", global_css)
+
+    def test_12_deck_upgrade_scroll_preservation(self) -> None:
+        deck_js = (ROOT / "js" / "deck.js").read_text(encoding="utf-8")
+        index_html = (ROOT / "index.html").read_text(encoding="utf-8")
+        app_js = (ROOT / "app.js").read_text(encoding="utf-8")
+
+        for sym in [
+            "renderGridWithScrollLock",
+            "createDocumentFragment",
+            "grid.style.minHeight",
+            "window.scrollTo(0, savedScrollY)",
+            "openDeckUpgradeModal",
+            "confirmDeckCardUpgrade",
+            "closeDeckUpgradeModal",
+            "upgradeCardStep",
+            "btn-quick-upgrade-step",
+        ]:
+            self.assertIn(sym, deck_js)
+
+        # 강화 흐름에서 네이티브 dialog(alert/confirm) 미사용 확인
+        upgrade_block = deck_js[deck_js.index("let pendingDeckUpgradeState = null;") :]
+        self.assertIsNone(re.search(r"\b(alert|confirm|prompt)\s*\(", upgrade_block))
+        self.assertIsNone(re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write", upgrade_block))
+
+        self.assertIn('id="deckUpgradeModal"', index_html)
+        self.assertIn('src="js/deck.js?v=3.3"', index_html)
+        self.assertIn("deckUpgradeModal", app_js)
+
+    def test_13_card_portrait_glow_fallback(self) -> None:
+        card_js = (ROOT / "js" / "card.js").read_text(encoding="utf-8")
+        index_html = (ROOT / "index.html").read_text(encoding="utf-8")
+
+        self.assertIn("getHexColorLuminance", card_js)
+        self.assertIn("resolvePortraitGlowColor", card_js)
+        self.assertIn("transparent 82%", card_js)
+        self.assertIn('src="js/card.js?v=2.7"', index_html)
 
 
 if __name__ == "__main__":

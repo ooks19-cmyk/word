@@ -27,6 +27,29 @@ graph TD
 - **`db.js`**: Firebase Firestore 기반 원격 저장 및 미지원 시 LocalStorage 기반의 가상 로컬 클라우드 전환 처리.
 - **`player/player_data.js`**: 전체 축구선수 카드 스펙(오버롤, 세부 능력치, 포지션 등)을 동적으로 로드.
 
+### ✨ 카드 후광 어두운 primary 색상 자동 보정 (방안 A) (2026-12-02)
+* **날짜·시간**: 2026-12-02 19:01 (KST)
+* **요청 요약**:
+  - 로드리 등 일부 선수 카드에서 후광이 사라져 보이는 원인 분석 후 렌더러 자동 보정(방안 A) 적용.
+* **수행 내용**:
+  1. `js/card.js`: `normalizeHexColor6()`, `getHexColorLuminance()`, `resolvePortraitGlowColor()` 추가. `theme.primary` 명도가 `35` 미만인 경우 `theme.secondary` → `theme.glow` → 등급별 기본 후광 색(`legend #d4af37`, `worldclass #00b4d8`, `super #ff007f`, `special #da1a32`) 순으로 자동 대체하며, `.card-portrait-background` 끝색을 `transparent 82%`로 변경해 부모 `.grade-*` 등급 후광을 덮지 않도록 개선 (`js/card.js?v=2.7`).
+  2. `tests/test_offline_mode.py`: `test_13_card_portrait_glow_fallback` 추가.
+* **변경 파일**: `js/card.js`, `index.html`, `tests/test_offline_mode.py`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**: `python -m unittest discover -s tests -p "test_*.py" -v` 18/18 ALL PASS (`1.262s`), `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (로컬 검증 완료, Git 푸시 대기)
+
+### ⚡ 덱 화면 선수 강화 시 스크롤 위치 유지 및 인앱 강화 팝업 구현 (2026-12-02)
+* **날짜·시간**: 2026-12-02 18:56 (KST)
+* **요청 요약**:
+  - 덱 화면에서 선수 카드를 강화할 때 강화 팝업 시점과 강화 완료 후에도 스크롤이 맨 위로 초기화되지 않고 현재 위치가 그대로 유지되도록 수정.
+* **수행 내용**:
+  1. `js/deck.js`: `renderGridWithScrollLock()`을 신설해 `renderDeck(preserveScroll = true)` / `renderStorageDeck(preserveScroll = true)` 리렌더링 시 `grid.style.minHeight` 고정 + `DocumentFragment` 일괄 교체 + 동기/`requestAnimationFrame` 스크롤 복원을 적용하고, 필터 변경 시에만 `false` 전달. 중복 강화 버튼 빌드는 `appendUpgradeStepControl()`로 통합 (`js/deck.js?v=3.3`).
+  2. `js/deck.js`, `index.html`, `app.js`: 네이티브 `confirm()`/`alert()` 대신 스크롤 보존 인앱 모달 `#deckUpgradeModal`(`openDeckUpgradeModal`, `confirmDeckCardUpgrade`, `closeDeckUpgradeModal`) 구현 및 모바일 뒤로가기 지원 추가 (`app.js?v=4.8`).
+  3. `version.json`, `sw.js`, `js/offline_sync.js`, `tests/test_offline_mode.py`: `v506` 버전 동기화 및 `test_12_deck_upgrade_scroll_preservation` 추가.
+* **변경 파일**: `js/deck.js`, `index.html`, `app.js`, `version.json`, `sw.js`, `js/offline_sync.js`, `tests/test_offline_mode.py`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**: `python -m unittest discover -s tests -p "test_*.py" -v` 17/17 ALL PASS (`1.230s`), `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (로컬 검증 완료, Git 푸시 대기)
+
 ### 📜 로그인·계정전환 모달(`#authModal`) 세로 스크롤 지원 (2026-12-02)
 * **날짜·시간**: 2026-12-02 18:39 (KST)
 * **요청 요약**:
