@@ -120,6 +120,28 @@ function sanitizeDifficultyConfig(raw) {
 
 let DIFFICULTY_CONFIG = cloneDifficultyObject(DEFAULT_DIFFICULTY_CONFIG);
 let isDifficultyConfigLoaded = false;
+const DIFFICULTY_CACHE_STORAGE_KEY = 'fc_star_difficulty_config_cache';
+
+function hydrateDifficultyConfigFromLocalCache() {
+    if (typeof localStorage === 'undefined') return false;
+    try {
+        const cachedStr = localStorage.getItem(DIFFICULTY_CACHE_STORAGE_KEY);
+        if (!cachedStr) return false;
+        const parsed = JSON.parse(cachedStr);
+        if (!parsed || typeof parsed !== 'object') return false;
+        applyDifficultyConfig(parsed);
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+function saveDifficultyConfigToLocalCache(cfg) {
+    if (typeof localStorage === 'undefined' || !cfg) return;
+    try {
+        localStorage.setItem(DIFFICULTY_CACHE_STORAGE_KEY, JSON.stringify(cfg));
+    } catch (e) {}
+}
 
 function getDifficultyConfig() {
     return DIFFICULTY_CONFIG;
@@ -164,35 +186,53 @@ function rollDifficultyInt(minVal, maxVal) {
     return lo + Math.floor(Math.random() * (hi - lo + 1));
 }
 
-// difficulty_config.json 비동기 로드 (최신 설정 즉시 반영)
-async function loadDifficultyConfig(configPath = 'difficulty_config.json') {
+// difficulty_config.json 로드 (평소 로컬 캐시 우선, forceNetwork: true일 때만 서버에서 최신 JSON 재조회)
+async function loadDifficultyConfig(configPath = 'difficulty_config.json', options = {}) {
+    const forceNetwork = !!(options && options.forceNetwork === true);
+
+    if (!forceNetwork && hydrateDifficultyConfigFromLocalCache()) {
+        return DIFFICULTY_CONFIG;
+    }
+
     if (typeof fetch !== 'function') {
         return DIFFICULTY_CONFIG;
     }
+
     try {
-        const res = await fetch(configPath, { cache: 'no-store' });
+        let targetUrl = configPath;
+        const fetchOpts = {};
+        if (forceNetwork) {
+            const sep = configPath.includes('?') ? '&' : '?';
+            targetUrl = `${configPath}${sep}force_network=1&t=${Date.now()}`;
+            fetchOpts.cache = 'no-store';
+        }
+        const res = await fetch(targetUrl, fetchOpts);
         if (!res.ok) {
             return DIFFICULTY_CONFIG;
         }
         const parsed = await res.json();
         applyDifficultyConfig(parsed);
+        saveDifficultyConfigToLocalCache(DIFFICULTY_CONFIG);
         return DIFFICULTY_CONFIG;
     } catch (e) {
         return DIFFICULTY_CONFIG;
     }
 }
 
-// 브라우저 진입 시 JSON 설정 비동기 프리로드
-if (typeof window !== 'undefined' && typeof fetch === 'function') {
-    loadDifficultyConfig();
+// 브라우저 진입 시 네트워크 요청 없이 로컬 캐시만 동기 복원
+if (typeof window !== 'undefined') {
+    hydrateDifficultyConfigFromLocalCache();
 }
 
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         DEFAULT_DIFFICULTY_CONFIG,
+        DIFFICULTY_CACHE_STORAGE_KEY,
         sanitizeDifficultyConfig,
         getDifficultyConfig,
         applyDifficultyConfig,
+        hydrateDifficultyConfigFromLocalCache,
+        saveDifficultyConfigToLocalCache,
         getTopOvrMaxCap,
         getLeagueMaxOvrCap,
         getChampionsLeagueOvrCaps,

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fc-star-v504';
+const CACHE_NAME = 'fc-star-v505';
 const IMAGE_CACHE_NAME = 'fc-star-images-v1';
 const EXTERNAL_CACHE_NAME = 'fc-star-ext-v1';
 
@@ -42,6 +42,7 @@ const ASSETS = [
   './js/friendly.js',
   './js/update_data.js',
   './js/auth.js',
+  './js/offline_sync.js',
   './js/friend.js',
   './js/realtime.js',
   './js/achievements.js',
@@ -74,6 +75,13 @@ self.addEventListener('install', (e) => {
     })
   );
   self.skipWaiting();
+});
+
+// Client requested immediate activation of updated service worker
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 // Activate Service Worker and clean up old app caches (preserve permanent image & external CDN caches)
@@ -109,6 +117,11 @@ function isImageRequest(url) {
 function isVersionedStaticAsset(url) {
   const path = url.pathname.toLowerCase();
   return url.searchParams.has('v') && /\.(js|css)$/.test(path);
+}
+
+function isNetworkOnlyRequest(url) {
+  const path = url.pathname.toLowerCase();
+  return path.endsWith('/version.json') || url.searchParams.has('force_network');
 }
 
 function notifySwTraffic(urlStr, cacheName, fromCache, bytes, category) {
@@ -151,7 +164,13 @@ function measureAndNotifyNetworkResponse(urlStr, cacheName, response, category) 
 
 async function cacheFirst(request, cacheName, allowIgnoreSearchFallback = false, category = 'other') {
   const cache = await caches.open(cacheName);
-  const cached = await cache.match(request);
+  let cached = await cache.match(request);
+  if (!cached && allowIgnoreSearchFallback) {
+    cached = await cache.match(request, { ignoreSearch: true });
+  }
+  if (!cached && request.mode === 'navigate') {
+    cached = await cache.match('./index.html');
+  }
   if (cached) {
     notifySwTraffic(request.url, cacheName, true, 0, category);
     return cached;
@@ -169,30 +188,24 @@ async function cacheFirst(request, cacheName, allowIgnoreSearchFallback = false,
       notifySwTraffic(request.url, cacheName, true, 0, category);
       return anyCached;
     }
-    throw err;
-  }
-}
-
-async function networkFirst(request, cacheName, category = 'other') {
-  try {
-    const networkResponse = await fetch(request);
-    if (networkResponse && networkResponse.status === 200) {
-      const cache = await caches.open(cacheName);
-      cache.put(request, networkResponse.clone());
-      measureAndNotifyNetworkResponse(request.url, cacheName, networkResponse, category);
-    }
-    return networkResponse;
-  } catch (err) {
-    const cached = await caches.match(request);
-    if (cached) {
-      notifySwTraffic(request.url, cacheName, true, 0, category);
-      return cached;
+    if (request.mode === 'navigate') {
+      const appShell = await caches.match('./index.html');
+      if (appShell) {
+        notifySwTraffic(request.url, cacheName, true, 0, category);
+        return appShell;
+      }
     }
     throw err;
   }
 }
 
-// Fetch intercepted requests: Cache-First for images, versioned assets & static CDNs; Network-First for HTML/others
+async function networkOnly(request, category = 'other') {
+  const networkResponse = await fetch(request, { cache: 'no-store' });
+  measureAndNotifyNetworkResponse(request.url, 'network-only', networkResponse, category);
+  return networkResponse;
+}
+
+// Fetch intercepted requests: 전면 Cache-First 정책 (version.json 및 force_network 요청만 네트워크 직접 조회)
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') {
     return;
@@ -212,6 +225,11 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
+  if (isNetworkOnlyRequest(url)) {
+    e.respondWith(networkOnly(e.request, 'other'));
+    return;
+  }
+
   if (isImageRequest(url)) {
     e.respondWith(cacheFirst(e.request, IMAGE_CACHE_NAME, false, 'image'));
     return;
@@ -222,5 +240,5 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  e.respondWith(networkFirst(e.request, CACHE_NAME, 'other'));
+  e.respondWith(cacheFirst(e.request, CACHE_NAME, true, 'other'));
 });

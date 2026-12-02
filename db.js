@@ -57,6 +57,9 @@ const dbService = {
     isFirebase: false,
     firestore: null,
     cloudSaveUserId: null, // 서버 확인 및 최초 세이브 선택을 마친 현재 계정만 저장 허용
+    isNetworkEnabled: false,
+    _initReadyPromise: Promise.resolve(),
+    _onlineOpCount: 0,
 
     init() {
         const hasConfig = firebaseConfig && firebaseConfig.apiKey && firebaseConfig.apiKey.trim() !== "";
@@ -67,14 +70,24 @@ const dbService = {
                 }
                 this.firestore = firebase.firestore();
                 this.isFirebase = true;
-                
-                // 오프라인 데이터 지속성 캐시 활성화
-                this.firestore.enablePersistence({ synchronizeTabs: true })
+
+                // 오프라인 데이터 지속성 캐시 활성화 완료 후 평시 오프라인 격리(disableNetwork) 적용
+                this._initReadyPromise = this.firestore.enablePersistence({ synchronizeTabs: true })
                     .catch((err) => {
                         console.warn("⚠️ Firestore Persistence 활성화 실패:", err.code);
+                    })
+                    .then(() => {
+                        return this.firestore.disableNetwork()
+                            .then(() => {
+                                this.isNetworkEnabled = false;
+                                console.log("📴 Firebase Firestore 평시 오프라인 격리 완료 (필요 시에만 연결)");
+                            })
+                            .catch((netErr) => {
+                                console.warn("⚠️ Firestore 초기 disableNetwork 실패:", netErr);
+                            });
                     });
 
-                console.log("🟢 Firebase Firestore 클라우드 원격 연결 완료!");
+                console.log("🟢 Firebase Firestore 오프라인-퍼스트 초기화 완료!");
             } catch (error) {
                 console.error("🔴 Firebase 초기화 에러 (로컬 모의 클라우드로 대체):", error);
                 this.isFirebase = false;
@@ -82,6 +95,54 @@ const dbService = {
         } else {
             console.log("🔵 Firebase 설정 없음 - 로컬 모의 클라우드로 가동합니다 (개발 및 비회원 모드).");
             this.isFirebase = false;
+        }
+    },
+
+    // Firestore 네트워크 온디맨드 제어 (평시 오프라인, 동기화·PvP 시에만 연결)
+    async setNetworkEnabled(enabled) {
+        if (!this.isFirebase || !this.firestore) return;
+        try {
+            await this._initReadyPromise;
+        } catch (e) {}
+
+        if (enabled) {
+            try {
+                await this.firestore.enableNetwork();
+                this.isNetworkEnabled = true;
+            } catch (err) {
+                console.warn("⚠️ Firestore enableNetwork 실패:", err);
+                throw err;
+            }
+        } else {
+            if (typeof window !== 'undefined' && window.__fcPvpActive) {
+                return;
+            }
+            try {
+                await this.firestore.disableNetwork();
+                this.isNetworkEnabled = false;
+            } catch (err) {
+                console.warn("⚠️ Firestore disableNetwork 실패:", err);
+            }
+        }
+    },
+
+    // 단일 클라우드 작업 동안에만 일시적으로 Firestore 네트워크를 열고 종료 시 즉시 차단
+    async withOnlineNetwork(taskFn, options = {}) {
+        if (!this.isFirebase || !this.firestore) {
+            return await taskFn();
+        }
+        const keepOnline = !!(options && options.keepOnline);
+        this._onlineOpCount += 1;
+        try {
+            try {
+                await this.setNetworkEnabled(true);
+            } catch (e) {}
+            return await taskFn();
+        } finally {
+            this._onlineOpCount = Math.max(0, this._onlineOpCount - 1);
+            if (!keepOnline && this._onlineOpCount === 0 && !(typeof window !== 'undefined' && window.__fcPvpActive)) {
+                await this.setNetworkEnabled(false);
+            }
         }
     },
 
@@ -126,43 +187,39 @@ const dbService = {
         if (!normalizedId) throw new Error("아이디를 입력해주세요.");
 
         if (this.isFirebase) {
-            try {
-                // 오프라인 상태 고정을 강제로 해제하고 즉시 백엔드 연결 활성화 시도
+            return await this.withOnlineNetwork(async () => {
                 try {
-                    await this.firestore.enableNetwork();
-                } catch (netErr) {
-                    console.warn("⚠️ Firestore enableNetwork 실패 (현재 오프라인/지연 상태 유지):", netErr);
+                    const docRef = this.firestore.collection('fc_star_users').doc(normalizedId);
+                    const doc = serverOnly
+                        ? await docRef.get({ source: 'server' })
+                        : await this._safeGetDoc(docRef);
+                    if (!doc.exists) {
+                        throw new Error("존재하지 않는 아이디입니다.");
+                    }
+                    const userData = doc.data();
+                    if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+                        TrafficLogger.recordFirestoreRead(serverOnly ? 'login_server' : 'login', 1, userData, !!(doc.metadata && doc.metadata.fromCache));
+                    }
+                    if (userData.password !== password) {
+                        throw new Error("비밀번호가 올바르지 않습니다.");
+                    }
+                    // 로그인 상태 정보는 게임 데이터나 Firestore에 저장하지 않는다.
+                    Object.defineProperty(userData, '_serverVerified', {
+                        value: !!doc.metadata && doc.metadata.fromCache === false && !doc.metadata.hasPendingWrites
+                    });
+                    return userData;
+                } catch (error) {
+                    const isExpectedServerRetryFailure = serverOnly && (
+                        error?.code === 'unavailable' ||
+                        error?.code === 'deadline-exceeded' ||
+                        /failed to get document from server/i.test(error?.message || '')
+                    );
+                    if (!isExpectedServerRetryFailure) {
+                        console.error("Firebase 로그인 실패:", error);
+                    }
+                    throw error;
                 }
-                const docRef = this.firestore.collection('fc_star_users').doc(normalizedId);
-                const doc = serverOnly
-                    ? await docRef.get({ source: 'server' })
-                    : await this._safeGetDoc(docRef);
-                if (!doc.exists) {
-                    throw new Error("존재하지 않는 아이디입니다.");
-                }
-                const userData = doc.data();
-                if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
-                    TrafficLogger.recordFirestoreRead(serverOnly ? 'login_server' : 'login', 1, userData, !!(doc.metadata && doc.metadata.fromCache));
-                }
-                if (userData.password !== password) {
-                    throw new Error("비밀번호가 올바르지 않습니다.");
-                }
-                // 로그인 상태 정보는 게임 데이터나 Firestore에 저장하지 않는다.
-                Object.defineProperty(userData, '_serverVerified', {
-                    value: !!doc.metadata && doc.metadata.fromCache === false && !doc.metadata.hasPendingWrites
-                });
-                return userData;
-            } catch (error) {
-                const isExpectedServerRetryFailure = serverOnly && (
-                    error?.code === 'unavailable' ||
-                    error?.code === 'deadline-exceeded' ||
-                    /failed to get document from server/i.test(error?.message || '')
-                );
-                if (!isExpectedServerRetryFailure) {
-                    console.error("Firebase 로그인 실패:", error);
-                }
-                throw error;
-            }
+            });
         } else {
             // 로컬 모의 클라우드 로그인
             const users = this._getLocalUsers();
@@ -215,26 +272,22 @@ const dbService = {
         };
 
         if (this.isFirebase) {
-            try {
-                // 오프라인 상태 고정을 강제로 해제하고 즉시 백엔드 연결 활성화 시도
+            return await this.withOnlineNetwork(async () => {
                 try {
-                    await this.firestore.enableNetwork();
-                } catch (netErr) {
-                    console.warn("⚠️ Firestore enableNetwork 실패:", netErr);
+                    const docRef = this.firestore.collection('fc_star_users').doc(normalizedId);
+                    // 캐시에 계정이 없더라도 서버의 기존 계정을 덮어쓰지 않도록 서버에서 확인한다.
+                    const doc = await docRef.get({ source: 'server' });
+                    if (doc.exists) {
+                        throw new Error("이미 존재하는 아이디입니다.");
+                    }
+                    await docRef.set(defaultData);
+                    Object.defineProperty(defaultData, '_serverVerified', { value: true });
+                    return defaultData;
+                } catch (error) {
+                    console.error("Firebase 회원가입 실패:", error);
+                    throw error;
                 }
-                const docRef = this.firestore.collection('fc_star_users').doc(normalizedId);
-                // 캐시에 계정이 없더라도 서버의 기존 계정을 덮어쓰지 않도록 서버에서 확인한다.
-                const doc = await docRef.get({ source: 'server' });
-                if (doc.exists) {
-                    throw new Error("이미 존재하는 아이디입니다.");
-                }
-                await docRef.set(defaultData);
-                Object.defineProperty(defaultData, '_serverVerified', { value: true });
-                return defaultData;
-            } catch (error) {
-                console.error("Firebase 회원가입 실패:", error);
-                throw error;
-            }
+            });
         } else {
             // 로컬 모의 클라우드 가입
             const users = this._getLocalUsers();
@@ -264,56 +317,59 @@ const dbService = {
         }
 
         if (this.isFirebase) {
-            try {
-                const docRef = this.firestore.collection('fc_star_users').doc(normalizedId);
-                
-                // 세이브 선택 모달은 로그인 직후 `syncUserDataOnLogin()`에서만 판단한다.
-                // 게임 중 자동 저장은 마지막 로그인 때 확정된 세이브에 바로 반영한다.
-                if (verifyVersion) {
-                    try {
-                        const doc = await this._safeGetDoc(docRef);
-                        if (doc && doc.exists) {
-                            const serverData = doc.data();
-                            if (serverData && serverData.updatedAt) {
-                                const clientSyncTime = progressData.lastSyncedUpdatedAt || "";
-                                if (clientSyncTime && serverData.updatedAt !== clientSyncTime) {
-                                    console.warn("⚠️ [Sync Mismatch] Server updatedAt:", serverData.updatedAt, "Client lastSynced:", clientSyncTime);
-                                    const err = new Error("version_conflict");
-                                    err.serverData = serverData;
-                                    throw err;
+            return await this.withOnlineNetwork(async () => {
+                try {
+                    const docRef = this.firestore.collection('fc_star_users').doc(normalizedId);
+
+                    // 세이브 선택 모달은 로그인 직후 `syncUserDataOnLogin()`에서만 판단한다.
+                    // 게임 중 자동 저장은 마지막 로그인 때 확정된 세이브에 바로 반영한다.
+                    if (verifyVersion) {
+                        try {
+                            const doc = await this._safeGetDoc(docRef);
+                            if (doc && doc.exists) {
+                                const serverData = doc.data();
+                                if (serverData && serverData.updatedAt) {
+                                    const clientSyncTime = progressData.lastSyncedUpdatedAt || "";
+                                    if (clientSyncTime && serverData.updatedAt !== clientSyncTime) {
+                                        console.warn("⚠️ [Sync Mismatch] Server updatedAt:", serverData.updatedAt, "Client lastSynced:", clientSyncTime);
+                                        const err = new Error("version_conflict");
+                                        err.serverData = serverData;
+                                        throw err;
+                                    }
                                 }
                             }
+                        } catch (getErr) {
+                            if (getErr.message === "version_conflict") {
+                                throw getErr;
+                            }
+                            console.warn("⚠️ saveProgress 버전 체크 중 조회 예외 (저장 진행):", getErr);
                         }
-                    } catch (getErr) {
-                        if (getErr.message === "version_conflict") {
-                            throw getErr;
-                        }
-                        console.warn("⚠️ saveProgress 버전 체크 중 조회 예외 (저장 진행):", getErr);
                     }
+
+                    const newTimestamp = new Date().toISOString();
+                    const updatePayload = {
+                        ...cleanData,
+                        updatedAt: newTimestamp
+                    };
+                    if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+                        TrafficLogger.recordFirestoreWrite('saveProgress', updatePayload);
+                    }
+                    await docRef.update(updatePayload);
+
+                    if (typeof window.lastSyncedUpdatedAt !== 'undefined') {
+                        window.lastSyncedUpdatedAt = newTimestamp;
+                        try {
+                            localStorage.setItem('fc_star_last_synced_updated_at', newTimestamp);
+                            localStorage.setItem(`fc_star_last_synced_updated_at_${normalizedId}`, newTimestamp);
+                        } catch(e) {}
+                    }
+
+                    console.log("☁️ Firestore 실시간 클라우드 백업 완료!");
+                } catch (error) {
+                    console.error("Firestore 백업 저장 실패 (원격 배경):", error);
+                    throw error;
                 }
-                
-                const newTimestamp = new Date().toISOString();
-                const updatePayload = {
-                    ...cleanData,
-                    updatedAt: newTimestamp
-                };
-                if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
-                    TrafficLogger.recordFirestoreWrite('saveProgress', updatePayload);
-                }
-                await docRef.update(updatePayload);
-                
-                if (typeof window.lastSyncedUpdatedAt !== 'undefined') {
-                    window.lastSyncedUpdatedAt = newTimestamp;
-                    try {
-                        localStorage.setItem('fc_star_last_synced_updated_at', newTimestamp);
-                    } catch(e) {}
-                }
-                
-                console.log("☁️ Firestore 실시간 클라우드 백업 완료!");
-            } catch (error) {
-                console.error("Firestore 백업 저장 실패 (원격 배경):", error);
-                throw error;
-            }
+            });
         } else {
             // 로컬 모의 클라우드 데이터 업데이트
             const users = this._getLocalUsers();
@@ -335,18 +391,20 @@ const dbService = {
         if (!normalizedId) return null;
 
         if (this.isFirebase) {
-            try {
-                const docRef = this.firestore.collection('fc_star_users').doc(normalizedId);
-                const doc = await this._safeGetDoc(docRef);
-                const data = doc.exists ? doc.data() : null;
-                if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
-                    TrafficLogger.recordFirestoreRead('getUserData', doc.exists ? 1 : 0, data, !!(doc.metadata && doc.metadata.fromCache));
+            return await this.withOnlineNetwork(async () => {
+                try {
+                    const docRef = this.firestore.collection('fc_star_users').doc(normalizedId);
+                    const doc = await this._safeGetDoc(docRef);
+                    const data = doc.exists ? doc.data() : null;
+                    if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
+                        TrafficLogger.recordFirestoreRead('getUserData', doc.exists ? 1 : 0, data, !!(doc.metadata && doc.metadata.fromCache));
+                    }
+                    return data;
+                } catch (error) {
+                    console.error("Firebase 유저 조회 실패:", error);
+                    throw new Error("network_error");
                 }
-                return data;
-            } catch (error) {
-                console.error("Firebase 유저 조회 실패:", error);
-                throw new Error("network_error");
-            }
+            });
         } else {
             const users = this._getLocalUsers();
             return users[normalizedId] || null;

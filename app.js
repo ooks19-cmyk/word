@@ -250,11 +250,17 @@ document.addEventListener('DOMContentLoaded', () => {
         console.warn("Card database position assertion skipped:", e);
     }
     
-    // Register PWA Service Worker
+    // Register PWA Service Worker (updateViaCache: 'all'로 브라우저 HTTP 재확인 절약)
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-            navigator.serviceWorker.register('sw.js')
-                .then(reg => console.log('Service Worker registered successfully!', reg))
+            navigator.serviceWorker.register('sw.js', { updateViaCache: 'all' })
+                .then(reg => {
+                    window.__fcSwReg = reg;
+                    if (window.OfflineSync && typeof window.OfflineSync.attachServiceWorker === 'function') {
+                        window.OfflineSync.attachServiceWorker(reg);
+                    }
+                    console.log('Service Worker registered successfully!', reg);
+                })
                 .catch(err => console.error('Service Worker registration failed.', err));
         });
     }
@@ -294,15 +300,22 @@ document.addEventListener('DOMContentLoaded', () => {
         initAudio();
     });
     
-    // Auto restore active logged-in user session - 무조건 로그인 화면이 나오도록 자동 세션 복원 비활성화
+    // 오프라인-퍼스트 자동 세션 복원: 마지막 로그인/게스트 계정이 있으면 서버 통신 없이 즉시 진입
+    let restoredOffline = false;
     try {
-        localStorage.removeItem('fc_star_current_user');
-        currentUser = null;
-        setTimeout(() => {
-            openAuthModal(true);
-        }, 200);
-    } catch(e) {
-        console.warn("세션 초기화 실패:", e);
+        if (typeof restoreOfflineSessionOnBoot === 'function') {
+            restoredOffline = restoreOfflineSessionOnBoot();
+        }
+    } catch (e) {
+        console.warn("오프라인 세션 복원 실패:", e);
+        restoredOffline = false;
+    }
+
+    if (!restoredOffline) {
+        try {
+            localStorage.removeItem('fc_star_current_user');
+            currentUser = null;
+        } catch (e) {}
         setTimeout(() => {
             openAuthModal(true);
         }, 200);

@@ -118,7 +118,11 @@ async function handleCreatePvpRoom() {
     };
 
     showToast("방을 개설하는 중...");
+    window.__fcPvpActive = true;
     try {
+        if (window.dbService && typeof window.dbService.setNetworkEnabled === 'function') {
+            await window.dbService.setNetworkEnabled(true);
+        }
         await window.dbService.createPvpRoom(code, myId, squadData, currentFormation);
         
         currentPvpRoomId = code;
@@ -137,6 +141,10 @@ async function handleCreatePvpRoom() {
         // 실시간 채널 수신 감지 시작
         startPvpRoomListener(code);
     } catch (err) {
+        window.__fcPvpActive = false;
+        if (window.dbService && typeof window.dbService.setNetworkEnabled === 'function') {
+            window.dbService.setNetworkEnabled(false);
+        }
         showToast("방 개설 실패: " + err.message);
     }
 }
@@ -166,7 +174,11 @@ async function handleJoinPvpRoom() {
     };
 
     showToast("대결 방에 입장하는 중...");
+    window.__fcPvpActive = true;
     try {
+        if (window.dbService && typeof window.dbService.setNetworkEnabled === 'function') {
+            await window.dbService.setNetworkEnabled(true);
+        }
         await window.dbService.joinPvpRoom(code, myId, squadData, currentFormation);
         
         currentPvpRoomId = code;
@@ -187,6 +199,10 @@ async function handleJoinPvpRoom() {
         // 실시간 채널 수신 감지 시작
         startPvpRoomListener(code);
     } catch (err) {
+        window.__fcPvpActive = false;
+        if (window.dbService && typeof window.dbService.setNetworkEnabled === 'function') {
+            window.dbService.setNetworkEnabled(false);
+        }
         showToast("입장 실패: " + err.message);
     }
 }
@@ -1293,6 +1309,11 @@ function cleanupPvpMatch() {
     }
     if (rematchInfoEl) {
         rematchInfoEl.innerText = "";
+    }
+
+    window.__fcPvpActive = false;
+    if (window.dbService && typeof window.dbService.setNetworkEnabled === 'function') {
+        window.dbService.setNetworkEnabled(false);
     }
 }
 

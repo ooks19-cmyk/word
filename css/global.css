@@ -225,6 +225,7 @@ main {
 
 /* Header Authentication Account Button */
 .header-auth-btn {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 0.6rem;
@@ -266,6 +267,11 @@ main {
 .auth-modal-drawer {
     max-width: 440px !important;
     height: auto !important;
+    max-height: 88vh !important;
+    max-height: 88dvh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
     border-radius: 24px !important;
     border: 2px solid var(--glass-border) !important;
     background: linear-gradient(135deg, rgba(10, 14, 26, 0.95) 0%, rgba(20, 29, 51, 0.98) 100%) !important;
@@ -279,6 +285,10 @@ main {
     pointer-events: none;
 }
 
+.auth-modal-drawer .drawer-header {
+    flex-shrink: 0;
+}
+
 .drawer-overlay.active .auth-modal-drawer {
     transform: translate(-50%, -50%) scale(1) !important;
     opacity: 1;
@@ -288,6 +298,11 @@ main {
 .auth-modal-content {
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
     padding: 1.5rem 2rem 2.2rem 2.2rem !important;
 }
 
@@ -487,6 +502,12 @@ input:checked + .dev-slider::before {
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
         background: rgba(8, 10, 16, 0.98) !important;
+    }
+    .auth-modal-drawer {
+        max-height: 90dvh !important;
+    }
+    .auth-modal-content {
+        padding: 1rem 1.15rem 1.6rem 1.15rem !important;
     }
 }
 
@@ -789,67 +810,23 @@ input:checked + .dev-slider::before {
 }
 
 /* ==========================================================================
-   DATA SAVER MODE UI (글래스모피즘 배지 & 모달 설정 카드)
+   OFFLINE-FIRST HYBRID SYNC UI (글래스모피즘 배지 & 모달 설정 카드)
    ========================================================================== */
 
-/* 1. Header Data Saver Badge (Icon only) */
-.header-data-saver-badge {
-    display: none;
-    align-items: center;
-    justify-content: center;
-    background: rgba(16, 185, 129, 0.15);
-    border: 1px solid rgba(0, 255, 135, 0.4);
-    color: #00ff87;
-    width: 32px;
-    height: 32px;
-    padding: 0;
+.header-unsynced-dot {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
-    cursor: pointer;
-    box-shadow: 0 0 12px rgba(0, 255, 135, 0.15);
-    transition: all 0.25s ease;
-    user-select: none;
-    flex-shrink: 0;
+    background: #fbbf24;
+    border: 1.5px solid #0a0f1c;
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
 }
 
-.header-data-saver-badge:hover {
-    transform: translateY(-1px) scale(1.05);
-    background: rgba(16, 185, 129, 0.28);
-    border-color: rgba(0, 255, 135, 0.7);
-    box-shadow: 0 0 16px rgba(0, 255, 135, 0.4);
-}
-
-.header-data-saver-badge i {
-    font-size: 0.95rem;
-    color: #00ff87;
-}
-
-/* 2. Account Modal Data Saver Card */
-.data-saver-card {
-    background: rgba(15, 23, 42, 0.65);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 16px;
-    padding: 1.1rem 1.2rem;
-    margin: 1.2rem 0;
-    backdrop-filter: blur(10px);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
-    transition: border-color 0.2s ease;
-}
-
-.data-saver-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-}
-
-.data-saver-title-group {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-/* 3. Modern Glassmorphism Switch */
-.data-saver-switch {
+/* Modern Glassmorphism Switch */
+.offline-toggle-switch {
     position: relative;
     display: inline-block;
     width: 46px;
@@ -858,13 +835,13 @@ input:checked + .dev-slider::before {
     cursor: pointer;
 }
 
-.data-saver-switch input {
+.offline-toggle-switch input {
     opacity: 0;
     width: 0;
     height: 0;
 }
 
-.data-saver-slider {
+.offline-toggle-slider {
     position: absolute;
     cursor: pointer;
     top: 0;
@@ -877,7 +854,7 @@ input:checked + .dev-slider::before {
     border: 1.5px solid rgba(255, 255, 255, 0.2);
 }
 
-.data-saver-slider:before {
+.offline-toggle-slider:before {
     position: absolute;
     content: "";
     height: 18px;
@@ -890,26 +867,232 @@ input:checked + .dev-slider::before {
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
-.data-saver-switch input:checked + .data-saver-slider {
+.offline-toggle-switch input:checked + .offline-toggle-slider {
     background-color: #059669;
     border-color: #00ff87;
     box-shadow: 0 0 12px rgba(0, 255, 135, 0.4);
 }
 
-.data-saver-switch input:checked + .data-saver-slider:before {
+.offline-toggle-switch input:checked + .offline-toggle-slider:before {
     transform: translateX(20px);
     background-color: #ffffff;
     box-shadow: 0 0 8px rgba(0, 255, 135, 0.6);
 }
 
-/* 4. Dynamic Description Box */
-.data-saver-desc {
-    margin-top: 0.85rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    font-size: 0.82rem;
-    color: #94a3b8;
-    line-height: 1.55;
+/* Offline-First Hybrid Sync Control Panel */
+.offline-sync-card {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 16px;
+    padding: 1rem 1.1rem;
+    margin: 0.9rem 0;
     text-align: left;
-    word-break: keep-all;
+    backdrop-filter: blur(10px);
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.offline-sync-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.offline-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    background: rgba(148, 163, 184, 0.16);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    color: #e2e8f0;
+}
+
+.offline-status-pill.is-wifi {
+    background: rgba(16, 185, 129, 0.18);
+    border-color: rgba(0, 255, 135, 0.45);
+    color: #00ff87;
+}
+
+.offline-status-pill.is-cellular {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(251, 191, 36, 0.45);
+    color: #fbbf24;
+}
+
+.offline-status-pill.is-offline {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(248, 113, 113, 0.4);
+    color: #fca5a5;
+}
+
+.offline-backup-meta {
+    font-size: 0.77rem;
+    color: #94a3b8;
+    line-height: 1.4;
+}
+
+.offline-sync-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}
+
+.offline-action-btn {
+    padding: 0.62rem 0.7rem;
+    border-radius: 11px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f8fafc;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.offline-action-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.offline-action-btn.primary {
+    background: rgba(16, 185, 129, 0.18);
+    border-color: rgba(0, 255, 135, 0.45);
+    color: #00ff87;
+}
+
+.offline-action-btn.update-apply {
+    width: 100%;
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.24), rgba(16, 185, 129, 0.24));
+    border-color: rgba(250, 204, 21, 0.6);
+    color: #fde047;
+}
+
+.offline-device-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 0.55rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.76rem;
+    color: #cbd5e1;
+}
+
+/* Quick Account Switch UI */
+.offline-saved-box {
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    padding: 0.85rem 0.95rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    text-align: left;
+}
+
+.offline-account-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    max-height: 170px;
+    overflow-y: auto;
+}
+
+.offline-account-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0.52rem 0.68rem;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.offline-account-item.is-current {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(0, 255, 135, 0.35);
+}
+
+.offline-account-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.offline-account-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.offline-account-name {
+    font-size: 0.83rem;
+    font-weight: 800;
+    color: #f8fafc;
+}
+
+.offline-account-meta {
+    font-size: 0.72rem;
+    color: #94a3b8;
+}
+
+.offline-account-badge {
+    font-size: 0.66rem;
+    font-weight: 800;
+    padding: 0.14rem 0.45rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.offline-account-badge.is-active {
+    background: rgba(0, 255, 135, 0.16);
+    border: 1px solid rgba(0, 255, 135, 0.45);
+    color: #00ff87;
+}
+
+.offline-account-badge.is-unsynced {
+    background: rgba(251, 191, 36, 0.16);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    color: #fbbf24;
+}
+
+.offline-switch-btn {
+    padding: 0.35rem 0.72rem;
+    border-radius: 8px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.offline-switch-btn:hover {
+    background: rgba(56, 189, 248, 0.28);
+}
+
+.offline-switch-notice {
+    padding: 0.65rem 0.8rem;
+    border-radius: 10px;
+    background: rgba(251, 191, 36, 0.12);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    color: #fde68a;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    text-align: left;
 }

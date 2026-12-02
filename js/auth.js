@@ -97,49 +97,6 @@ function updateDevModeUI() {
 }
 
 // ==========================================================================
-// 14-1. DATA SAVER MODE UTILITIES (데이터 절약 모드 토글 & UI 헬퍼)
-// ==========================================================================
-function toggleDataSaverMode(isChecked) {
-    isDataSaverMode = isChecked;
-    try {
-        localStorage.setItem('fc_star_data_saver', isDataSaverMode ? 'true' : 'false');
-    } catch(e) {}
-    if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
-        TrafficLogger.recordDataSaverState(isDataSaverMode, 'user_toggle');
-    }
-    updateDataSaverUI();
-    if (isDataSaverMode) {
-        showToast("🌱 데이터 절약 모드가 켜졌습니다. (변경분만 최소 동기화)");
-        // 절약 모드 설정 자체는 diff payload(isDataSaverMode 1필드)만 즉시 클라우드에 동기화
-        saveUserProgress(true, true);
-    } else {
-        showToast("☁️ 실시간 클라우드 백업 모드로 전환되었습니다.");
-        // 실시간 모드로 복귀 시 즉시 1회 백업 실행
-        saveUserProgress(true, true);
-    }
-}
-
-function updateDataSaverUI() {
-    const badge = document.getElementById('headerDataSaverBadge');
-    const checkbox = document.getElementById('dataSaverCheckbox');
-    const desc = document.getElementById('dataSaverStatusDesc');
-    
-    if (badge) {
-        badge.style.display = isDataSaverMode ? 'inline-flex' : 'none';
-    }
-    if (checkbox) {
-        checkbox.checked = isDataSaverMode;
-    }
-    if (desc) {
-        if (isDataSaverMode) {
-            desc.innerHTML = '<i class="fa-solid fa-circle-check" style="color: #00ff87; margin-right: 4px;"></i> <strong>절약 모드 켜짐</strong>: 접속(로그인) 시점에만 1회 백업하며, 플레이 중 네트워크 호출을 완전 차단합니다.';
-        } else {
-            desc.innerHTML = '<i class="fa-solid fa-circle-info" style="color: #94a3b8; margin-right: 4px;"></i> <strong>실시간 백업 켜짐</strong>: 경기, 팩 개봉 등 모든 플레이 데이터가 실시간으로 클라우드에 자동 저장됩니다.';
-        }
-    }
-}
-
-// ==========================================================================
 // 15. USER AUTHENTICATION & CLOUD DATA SYNC SERVICE LOGIC
 // ==========================================================================
 
@@ -645,16 +602,6 @@ function applyUserDataToState(userData) {
     friendlyMatchesToday = userData.friendlyMatchesToday || 0;
     friendlyMatchLastDate = userData.friendlyMatchLastDate || "";
     if (typeof initFriendlyMatchState === 'function') initFriendlyMatchState(true);
-
-    // 12. 절약 모드
-    if (userData.isDataSaverMode !== undefined) {
-        const prevSaver = isDataSaverMode;
-        isDataSaverMode = !!userData.isDataSaverMode;
-        try { localStorage.setItem('fc_star_data_saver', isDataSaverMode ? 'true' : 'false'); } catch(e) {}
-        if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
-            TrafficLogger.recordDataSaverState(isDataSaverMode, prevSaver !== isDataSaverMode ? 'cloud_overwrite' : 'cloud_apply');
-        }
-    }
 }
 
 // 전체 유저 진행 데이터 수집 (Firestore 및 로컬 통합 스토리지 공통 스키마 규격)
@@ -863,9 +810,6 @@ function collectCurrentUserProgressData(targetUserId) {
         friendlyMatchLastDate: typeof friendlyMatchLastDate !== 'undefined' ? friendlyMatchLastDate : (cachedUserDoc && cachedUserDoc.friendlyMatchLastDate ? cachedUserDoc.friendlyMatchLastDate : ""),
         friendlySeasonStartDate: localStorage.getItem(`fc_star_friendly_season_start_date_${myId}`) || (cachedUserDoc && cachedUserDoc.friendlySeasonStartDate ? cachedUserDoc.friendlySeasonStartDate : new Date().toISOString()),
         lastSyncedUpdatedAt: typeof window !== 'undefined' ? window.lastSyncedUpdatedAt : "",
-        
-        // 🌱 데이터 절약 모드 설정 동기화
-        isDataSaverMode: typeof isDataSaverMode !== 'undefined' ? isDataSaverMode : (cachedUserDoc && cachedUserDoc.isDataSaverMode !== undefined ? !!cachedUserDoc.isDataSaverMode : false),
         
         // 동기화 조율용 최종 수정 타임스탬프 (해당 유저 통합 문서 시점 또는 현재 시간)
         localLastUpdated: (cachedUserDoc && cachedUserDoc.localLastUpdated) ? cachedUserDoc.localLastUpdated : Date.now()
@@ -1102,10 +1046,46 @@ function buildLegacyProgressFromLocalStorage(targetUserId) {
         friendlyMatchesToday: parseInt(localStorage.getItem(`fc_star_friendly_matches_today_${myId}`) || '0') || 0,
         friendlyMatchLastDate: localStorage.getItem(`fc_star_friendly_match_last_date_${myId}`) || "",
         friendlySeasonStartDate: localStorage.getItem(`fc_star_friendly_season_start_date_${myId}`) || new Date().toISOString(),
-        lastSyncedUpdatedAt: localStorage.getItem('fc_star_last_synced_updated_at') || "",
-        isDataSaverMode: localStorage.getItem('fc_star_data_saver') === 'true',
+        lastSyncedUpdatedAt: getUserLastSyncedUpdatedAt(myId),
         localLastUpdated: parseInt(localStorage.getItem('fc_star_local_last_updated') || '0') || Date.now()
     };
+}
+
+// 계정별 클라우드 동기화 기준 시각 조회/저장 (다계정 전환 시 기준 시각 혼선 방지)
+function getUserLastSyncedUpdatedAt(targetUserId) {
+    const uid = String(targetUserId || currentUser || '').trim().toLowerCase();
+    try {
+        if (uid) {
+            const scoped = localStorage.getItem(`fc_star_last_synced_updated_at_${uid}`);
+            if (scoped) return scoped;
+            const unifiedStr = localStorage.getItem(`fc_star_user_${uid}`);
+            if (unifiedStr) {
+                try {
+                    const doc = JSON.parse(unifiedStr);
+                    if (doc && doc.lastSyncedUpdatedAt) return doc.lastSyncedUpdatedAt;
+                } catch (e) {}
+            }
+            const legacyOwner = (localStorage.getItem('fc_star_local_data_owner') || '').trim().toLowerCase();
+            if (legacyOwner === uid) {
+                return localStorage.getItem('fc_star_last_synced_updated_at') || "";
+            }
+            return "";
+        }
+        return localStorage.getItem('fc_star_last_synced_updated_at') || "";
+    } catch (e) {
+        return "";
+    }
+}
+
+function setUserLastSyncedUpdatedAt(targetUserId, stamp) {
+    const uid = String(targetUserId || currentUser || '').trim().toLowerCase();
+    const val = stamp || "";
+    try {
+        if (uid) {
+            localStorage.setItem(`fc_star_last_synced_updated_at_${uid}`, val);
+        }
+        localStorage.setItem('fc_star_last_synced_updated_at', val);
+    } catch (e) {}
 }
 
 // 전체 로컬 세이브 저장 수행 (Firebase 1:1 일치 단일 JSON + 레거시 개별 키 듀얼 라이트)
@@ -1158,7 +1138,7 @@ function saveAllToLocalStorage(targetUserId) {
         if (typeof careerStatsHard !== 'undefined') localStorage.setItem('fc_star_career_stats_hard', JSON.stringify(careerStatsHard));
         if (typeof squadNumbers !== 'undefined') localStorage.setItem('fc_star_squad_numbers', JSON.stringify(squadNumbers));
         if (typeof isHardMode !== 'undefined') localStorage.setItem('fc_star_is_hard_mode', isHardMode.toString());
-        if (typeof lastSyncedUpdatedAt !== 'undefined') localStorage.setItem('fc_star_last_synced_updated_at', lastSyncedUpdatedAt);
+        if (typeof lastSyncedUpdatedAt !== 'undefined') setUserLastSyncedUpdatedAt(myId, lastSyncedUpdatedAt);
         if (typeof userAchievements !== 'undefined') localStorage.setItem('fc_star_user_achievements', JSON.stringify(userAchievements));
         if (typeof consecutiveLeagueTitles !== 'undefined') localStorage.setItem('fc_star_consecutive_titles', consecutiveLeagueTitles.toString());
         if (typeof currentWinStreak !== 'undefined') localStorage.setItem('fc_star_current_win_streak', currentWinStreak.toString());
@@ -1290,13 +1270,15 @@ function saveUserProgress(forceImmediate = false, isLoginBackup = false) {
     
     // 1. 데이터 유실 방지를 위해 즉각 로컬 저장은 항상 보장
     saveAllToLocalStorage();
+    if (!isLoginBackup && window.OfflineSync && typeof window.OfflineSync.markUnsynced === 'function') {
+        window.OfflineSync.markUnsynced(currentUser);
+    }
     
-    // 🌱 데이터 절약 모드 검사: 로그인/로그아웃/수동 동기화 등 필수 백업 시점(isLoginBackup)이 아닌 모든 일반 저장은 클라우드 전송 차단
-    if (isDataSaverMode && !isLoginBackup) {
+    // 오프라인-퍼스트 정책: 일반 플레이 중 자동 클라우드 업로드는 상시 차단하고 로컬 저장(+미백업 마크)만 수행
+    if (!isLoginBackup) {
         if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
-            TrafficLogger.recordDataSaverBlocked('data_saver_mode');
+            TrafficLogger.recordDataSaverBlocked('offline_first_mode');
         }
-        console.log("🌱 [Data Saver] 데이터 절약 모드 작동 중: 클라우드 자동 저장을 차단하고 로컬에만 보관합니다.");
         return Promise.resolve();
     }
     
@@ -1339,6 +1321,9 @@ function saveUserProgress(forceImmediate = false, isLoginBackup = false) {
                 lastUploadedDeckJson = getCardOwnershipSignature(progressData.playerDeck);
                 setCloudBaselineSnapshot(progressData, saveUserId);
                 isUploadingProgress = false;
+                if (window.OfflineSync && typeof window.OfflineSync.markSynced === 'function') {
+                    window.OfflineSync.markSynced(window.lastSyncedUpdatedAt || new Date().toISOString(), saveUserId);
+                }
                 console.log(`☁️ [Cloud Save] Firestore 부분 백업 완료 (${Object.keys(diffPayload).length}개 필드)`);
             })
             .catch(err => {
@@ -1460,9 +1445,7 @@ function showSyncConflictModal(progressData, serverData) {
 
             // 강제 업로드: 내 동기화 기준시각을 서버 수정시각으로 맞춰서 검증 패스 유도
             window.lastSyncedUpdatedAt = serverData ? (serverData.updatedAt || "") : "";
-            try {
-                localStorage.setItem('fc_star_last_synced_updated_at', window.lastSyncedUpdatedAt);
-            } catch (e) {}
+            setUserLastSyncedUpdatedAt(currentUser, window.lastSyncedUpdatedAt);
             
             isCloudDataSynced = true;
             dbService.cloudSaveUserId = currentUser;
@@ -1552,6 +1535,7 @@ function syncUserDataOnLogin(userData, forceLoad = false, requireChoice = false)
         // 1. 공통 하이드레이션 함수로 인메모리 상태 일괄 복원
         applyUserDataToState(userData);
         window.lastSyncedUpdatedAt = userData.updatedAt || "";
+        setUserLastSyncedUpdatedAt(targetUserId, window.lastSyncedUpdatedAt);
         lastUploadedPoints = userPoints;
         lastUploadedDeckJson = getCardOwnershipSignature(playerDeck);
         captureCloudBaselineSnapshot(targetUserId);
@@ -1579,6 +1563,9 @@ function syncUserDataOnLogin(userData, forceLoad = false, requireChoice = false)
         isCloudDataSynced = true;
         dbService.cloudSaveUserId = currentUser;
         window.isSyncingData = false; // ⭐ 클라우드 저장을 허용하기 위해 플래그를 먼저 정상 해제!
+        if (window.OfflineSync && typeof window.OfflineSync.markSynced === 'function') {
+            window.OfflineSync.markSynced(window.lastSyncedUpdatedAt || new Date().toISOString(), targetUserId);
+        }
         
         // 🌱 변경된 필드가 있을 때만 1회 최소 diff 업로드 (변경 없으면 0 B 스킵)
         saveUserProgress(true, true);
@@ -1600,7 +1587,9 @@ function syncUserDataOnLogin(userData, forceLoad = false, requireChoice = false)
 }
 
 function updateAuthBadgeUI() {
-    updateDataSaverUI();
+    if (window.OfflineSync && typeof window.OfflineSync.updateOfflineSyncUI === 'function') {
+        window.OfflineSync.updateOfflineSyncUI();
+    }
     const authText = document.getElementById('headerAuthText');
     const authBtn = document.getElementById('headerAuthBtn');
     
@@ -1628,8 +1617,12 @@ function openAuthModal(isForce = false) {
     const modal = document.getElementById('authModal');
     if (!modal) return;
     
-    updateDataSaverUI();
+    if (window.OfflineSync && typeof window.OfflineSync.updateOfflineSyncUI === 'function') {
+        window.OfflineSync.updateOfflineSyncUI();
+    }
     modal.classList.add('active');
+    const contentEl = modal.querySelector('.auth-modal-content');
+    if (contentEl) contentEl.scrollTop = 0;
     
     const loggedInState = document.getElementById('authLoggedInState');
     const loggedOutState = document.getElementById('authLoggedOutState');
@@ -1640,6 +1633,11 @@ function openAuthModal(isForce = false) {
     const mainEl = document.querySelector('main');
     const headerEl = document.querySelector('header');
     
+    const cancelSwitchBtn = document.getElementById('btnCancelSwitchLogin');
+    const unsyncedNotice = document.getElementById('switchAccountUnsyncedNotice');
+    if (cancelSwitchBtn) cancelSwitchBtn.style.display = 'none';
+    if (unsyncedNotice) unsyncedNotice.style.display = 'none';
+
     if (currentUser) {
         // Logged In Screen
         if (loggedInState) loggedInState.style.display = 'block';
@@ -1671,6 +1669,58 @@ function openAuthModal(isForce = false) {
             if (closeBtn) closeBtn.style.display = 'block';
         }
     }
+    if (window.OfflineSync && typeof window.OfflineSync.renderSavedAccountsUI === 'function') {
+        window.OfflineSync.renderSavedAccountsUI();
+    }
+}
+
+function openOtherAccountLogin() {
+    if (currentUser) {
+        saveAllToLocalStorage(currentUser);
+    }
+    const modal = document.getElementById('authModal');
+    if (!modal) return;
+    modal.classList.add('active');
+    const contentEl = modal.querySelector('.auth-modal-content');
+    if (contentEl) contentEl.scrollTop = 0;
+
+    const loggedInState = document.getElementById('authLoggedInState');
+    const loggedOutState = document.getElementById('authLoggedOutState');
+    const modalTitle = document.getElementById('authModalTitle');
+    const closeBtn = modal.querySelector('.btn-close-drawer');
+    const cancelSwitchBtn = document.getElementById('btnCancelSwitchLogin');
+    const unsyncedNotice = document.getElementById('switchAccountUnsyncedNotice');
+
+    if (loggedInState) loggedInState.style.display = 'none';
+    if (loggedOutState) loggedOutState.style.display = 'flex';
+    if (closeBtn) closeBtn.style.display = 'block';
+    if (cancelSwitchBtn) cancelSwitchBtn.style.display = currentUser ? 'inline-flex' : 'none';
+
+    authMode = 'login';
+    refreshAuthFormFields();
+    if (modalTitle) {
+        modalTitle.innerHTML = `<i class="fa-solid fa-user-plus" style="margin-right: 8px; color: #38bdf8;"></i>다른 아이디로 로그인`;
+    }
+
+    if (unsyncedNotice) {
+        const hasUnsynced = currentUser && window.OfflineSync && typeof window.OfflineSync.hasUnsyncedChanges === 'function'
+            ? window.OfflineSync.hasUnsyncedChanges(currentUser)
+            : false;
+        if (hasUnsynced) {
+            unsyncedNotice.textContent = `안내: 현재 계정(${currentUser.toUpperCase()})의 미백업 기록은 기기에 안전하게 보관되며, 언제든 다시 돌아올 수 있습니다.`;
+            unsyncedNotice.style.display = 'block';
+        } else {
+            unsyncedNotice.style.display = 'none';
+        }
+    }
+
+    if (window.OfflineSync && typeof window.OfflineSync.renderSavedAccountsUI === 'function') {
+        window.OfflineSync.renderSavedAccountsUI();
+    }
+}
+
+function cancelOtherAccountLogin() {
+    openAuthModal(false);
 }
 
 function closeAuthModal() {
@@ -1742,9 +1792,12 @@ async function handleAuthSubmit() {
     
     const targetUserId = id.trim().toLowerCase();
     
+    if (currentUser && currentUser !== targetUserId) {
+        saveAllToLocalStorage(currentUser);
+    }
+
     isAuthSubmitting = true;
     const btnSubmit = document.getElementById('btnSubmitAuth');
-    resetInitialCloudSync();
     if (btnSubmit) btnSubmit.disabled = true;
     
     showToast(`${authMode === 'login' ? '로그인' : '회원가입'} 진행 중...`);
@@ -1753,7 +1806,9 @@ async function handleAuthSubmit() {
         if (authMode === 'login') {
             // LOGIN PROCESS
             const userData = await dbService.login(id, pw);
+            resetInitialCloudSync();
             currentUser = (userData.id || targetUserId).trim().toLowerCase();
+            localStorage.removeItem('fc_star_explicit_logout');
             localStorage.setItem('fc_star_local_data_owner', currentUser);
             localStorage.setItem('fc_star_current_user', currentUser);
             
@@ -1762,16 +1817,20 @@ async function handleAuthSubmit() {
             
             // ⭐ 2. 클라우드 서버 데이터 동기화 시작
             startInitialCloudSync(userData, pw);
+            if (window.OfflineSync && typeof window.OfflineSync.onBootComplete === 'function') {
+                window.OfflineSync.onBootComplete();
+            }
             
             closeAuthModal();
             showToast(`환영합니다! ${currentUser.toUpperCase()} 계정으로 로그인되었습니다.`);
         } else {
             // REGISTER PROCESS
+            const defaultData = await dbService.register(id, pw);
+            resetInitialCloudSync();
             // 이전 계정 인메모리 잔여물 완전 리셋
             if (typeof resetStateToDefault === 'function') resetStateToDefault();
-            
-            const defaultData = await dbService.register(id, pw);
             currentUser = (defaultData.id || targetUserId).trim().toLowerCase();
+            localStorage.removeItem('fc_star_explicit_logout');
             localStorage.setItem('fc_star_local_data_owner', currentUser);
             localStorage.setItem('fc_star_current_user', currentUser);
             
@@ -1781,6 +1840,9 @@ async function handleAuthSubmit() {
             // Backup fresh default local data to cloud immediately
             saveAllToLocalStorage(currentUser);
             saveUserProgress(true, true);
+            if (window.OfflineSync && typeof window.OfflineSync.onBootComplete === 'function') {
+                window.OfflineSync.onBootComplete();
+            }
             
             closeAuthModal();
             showToast(`축하합니다! ${currentUser.toUpperCase()} 계정이 생성 및 연동되었습니다!`);
@@ -1814,8 +1876,12 @@ async function handleGuestPlay() {
     }
     
     const guestPw = "fc_star_guest_pwd"; // secure/fixed guest password
+    localStorage.removeItem('fc_star_explicit_logout');
     
     try {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            throw new Error("offline_guest_mode");
+        }
         showToast("게스트 세션 생성 중...");
         
         let userData = null;
@@ -1843,6 +1909,9 @@ async function handleGuestPlay() {
             startInitialCloudSync(userData, guestPw);
             saveAllToLocalStorage(currentUser);
             saveUserProgress(true, true);
+        }
+        if (window.OfflineSync && typeof window.OfflineSync.onBootComplete === 'function') {
+            window.OfflineSync.onBootComplete();
         }
         
         closeAuthModal();
@@ -1877,9 +1946,12 @@ async function handleGuestPlay() {
         if (typeof renderLeagueTable === 'function') renderLeagueTable();
         if (typeof renderLeagueStats === 'function') renderLeagueStats();
         if (typeof renderCareerStats === 'function') renderCareerStats();
+        if (window.OfflineSync && typeof window.OfflineSync.onBootComplete === 'function') {
+            window.OfflineSync.onBootComplete();
+        }
         
         closeAuthModal();
-        showToast("⚠️ 오프라인 게스트 모드로 인게임에 진입했습니다.");
+        showToast("📴 오프라인 게스트 모드로 인게임에 진입했습니다.");
     } finally {
         isAuthSubmitting = false;
         if (btnGuest) {
@@ -1887,6 +1959,140 @@ async function handleGuestPlay() {
             btnGuest.innerHTML = `<i class="fa-solid fa-user-secret" style="margin-right: 6px;"></i>로그인 없이 시작 (게스트)`;
         }
     }
+}
+
+// 앱 시작 시 서버 통신 없이 마지막 로컬 계정 자동 복원 (오프라인-퍼스트 부팅)
+function restoreOfflineSessionOnBoot() {
+    try {
+        if (localStorage.getItem('fc_star_explicit_logout') === 'true') {
+            return false;
+        }
+        const savedUser = (localStorage.getItem('fc_star_current_user') || localStorage.getItem('fc_star_local_data_owner') || "").trim().toLowerCase();
+        if (!savedUser) {
+            return false;
+        }
+        const hasUnified = !!localStorage.getItem(`fc_star_user_${savedUser}`);
+        const localOwner = (localStorage.getItem('fc_star_local_data_owner') || "").trim().toLowerCase();
+        const hasLegacy = (localOwner === savedUser) && (!!localStorage.getItem('fc_star_player_deck') || localStorage.getItem('fc_star_user_points') !== null);
+        if (!hasUnified && !hasLegacy) {
+            return false;
+        }
+
+        currentUser = savedUser;
+        localStorage.setItem('fc_star_current_user', currentUser);
+        localStorage.setItem('fc_star_local_data_owner', currentUser);
+
+        loadLocalGameData(currentUser);
+        if (typeof window !== 'undefined') {
+            window.lastSyncedUpdatedAt = getUserLastSyncedUpdatedAt(currentUser);
+        }
+
+        // 일일 첫 접속 보상 +3 FP 오프라인 로컬 지급
+        const todayNorm = (typeof getTodayDateNormalized === 'function') ? getTodayDateNormalized() : new Date().toISOString().slice(0, 10);
+        const lastLoginNorm = (typeof normalizeDateString === 'function') ? normalizeDateString(lastLoginDate) : (lastLoginDate || "");
+        if (lastLoginNorm !== todayNorm) {
+            userPoints += 3;
+            lastLoginDate = new Date().toLocaleDateString('ko-KR');
+            saveAllToLocalStorage(currentUser);
+            if (window.OfflineSync && typeof window.OfflineSync.markUnsynced === 'function') {
+                window.OfflineSync.markUnsynced(currentUser);
+            }
+            setTimeout(() => {
+                showToast("🎁 오늘 첫 접속 보상! +3 FP가 지급되었습니다.");
+            }, 900);
+        }
+
+        try {
+            if (typeof updateDeckConditions === 'function') {
+                updateDeckConditions();
+            }
+        } catch (e) {}
+
+        isCloudDataSynced = false;
+        dbService.cloudSaveUserId = null;
+
+        if (typeof loadFriendlyMatchesState === 'function') {
+            loadFriendlyMatchesState();
+        }
+        refreshAllScreens();
+        if (window.OfflineSync && typeof window.OfflineSync.onBootComplete === 'function') {
+            window.OfflineSync.onBootComplete();
+        }
+        console.log(`📴 [Offline Boot] '${currentUser}' 계정을 서버 통신 없이 즉시 복원했습니다 (0 B).`);
+        return true;
+    } catch (e) {
+        console.warn("오프라인 세션 복원 중 예외:", e);
+        return false;
+    }
+}
+
+// 이 기기에 저장된 다른 로컬 계정으로 오프라인 상태에서도 즉시 전환
+function switchToSavedLocalAccount(targetUserId) {
+    const targetId = String(targetUserId || '').trim().toLowerCase();
+    if (!targetId) return false;
+    if (!localStorage.getItem(`fc_star_user_${targetId}`)) {
+        showToast("이 기기에 저장된 계정 데이터를 찾을 수 없습니다.");
+        return false;
+    }
+    if (currentUser && currentUser.toLowerCase() === targetId) {
+        closeAuthModal();
+        return true;
+    }
+
+    // 현재 사용 중인 계정의 진행 데이터를 먼저 안전 저장
+    if (currentUser) {
+        saveAllToLocalStorage(currentUser);
+    }
+
+    resetInitialCloudSync();
+    try {
+        localStorage.removeItem('fc_star_explicit_logout');
+    } catch (e) {}
+
+    currentUser = targetId;
+    try {
+        localStorage.setItem('fc_star_current_user', currentUser);
+        localStorage.setItem('fc_star_local_data_owner', currentUser);
+    } catch (e) {}
+
+    loadLocalGameData(currentUser);
+    if (typeof window !== 'undefined') {
+        window.lastSyncedUpdatedAt = getUserLastSyncedUpdatedAt(currentUser);
+    }
+
+    const todayNorm = (typeof getTodayDateNormalized === 'function') ? getTodayDateNormalized() : new Date().toISOString().slice(0, 10);
+    const lastLoginNorm = (typeof normalizeDateString === 'function') ? normalizeDateString(lastLoginDate) : (lastLoginDate || "");
+    if (lastLoginNorm !== todayNorm) {
+        userPoints += 3;
+        lastLoginDate = new Date().toLocaleDateString('ko-KR');
+        saveAllToLocalStorage(currentUser);
+        if (window.OfflineSync && typeof window.OfflineSync.markUnsynced === 'function') {
+            window.OfflineSync.markUnsynced(currentUser);
+        }
+        setTimeout(() => {
+            showToast("🎁 오늘 첫 접속 보상! +3 FP가 지급되었습니다.");
+        }, 900);
+    }
+
+    try {
+        if (typeof updateDeckConditions === 'function') {
+            updateDeckConditions();
+        }
+    } catch (e) {}
+
+    isCloudDataSynced = false;
+    dbService.cloudSaveUserId = null;
+
+    if (typeof loadFriendlyMatchesState === 'function') {
+        loadFriendlyMatchesState();
+    }
+    refreshAllScreens();
+    if (window.OfflineSync && typeof window.OfflineSync.onBootComplete === 'function') {
+        window.OfflineSync.onBootComplete();
+    }
+    closeAuthModal();
+    showToast(`🔄 ${currentUser.toUpperCase()} 계정으로 전환되었습니다.`);
+    return true;
 }
 
 // 로컬 게임 데이터 정리 (명시적 removeUnifiedDoc 요청 시에만 해당 유저 통합 문서 삭제)
@@ -1902,22 +2108,37 @@ function clearLocalGameData(targetUserId, removeUnifiedDoc = false) {
 const clearActiveSessionCache = clearLocalGameData;
 
 async function handleLogout() {
-    const confirmLogout = confirm("정말 로그아웃 하시겠습니까?\n로그아웃 시 비회원 로컬 모드로 전환됩니다.");
+    const hasUnsynced = currentUser && window.OfflineSync && typeof window.OfflineSync.hasUnsyncedChanges === 'function'
+        ? window.OfflineSync.hasUnsyncedChanges(currentUser)
+        : false;
+    const logoutMsg = hasUnsynced
+        ? "현재 계정에 클라우드 미백업 변경사항이 있습니다.\n(기기에는 안전하게 보관됩니다)\n\n정말 로그아웃 하시겠습니까?"
+        : "정말 로그아웃 하시겠습니까?\n로그아웃 시 로그인 화면으로 전환됩니다.";
+    const confirmLogout = confirm(logoutMsg);
     if (confirmLogout) {
-        // 1. 로그인 상태인 경우, 최종 진행 데이터를 클라우드 및 로컬 통합 키에 안전 저장
+        try {
+            localStorage.setItem('fc_star_explicit_logout', 'true');
+        } catch (e) {}
+        // 1. 로그인 상태인 경우, 최종 진행 데이터를 로컬 통합 키에 안전 저장하고 온라인 시에만 클라우드 백업 시도
         if (currentUser) {
             try {
-                showToast("☁️ 최종 데이터를 안전하게 저장하는 중...");
                 saveAllToLocalStorage(currentUser);
-                const progressData = collectCurrentUserProgressData(currentUser);
-                if (progressData && isCloudDataSynced) {
-                    const diffPayload = buildProgressDiffPayload(progressData, currentUser);
-                    if (diffPayload && Object.keys(diffPayload).length > 0) {
-                        await dbService.saveProgress(currentUser, diffPayload, false);
-                        setCloudBaselineSnapshot(progressData, currentUser);
-                        console.log(`☁️ [Logout Backup] 로그아웃 전 최종 클라우드 부분 저장 성공 (${Object.keys(diffPayload).length}개 필드)!`);
-                    } else {
-                        console.log("☁️ [Logout Backup] 변경된 데이터가 없어 로그아웃 클라우드 저장을 건너뜁니다 (0 B).");
+                const isOnline = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
+                if (isOnline) {
+                    const progressData = collectCurrentUserProgressData(currentUser);
+                    if (progressData && isCloudDataSynced) {
+                        const diffPayload = buildProgressDiffPayload(progressData, currentUser);
+                        if (diffPayload && Object.keys(diffPayload).length > 0) {
+                            showToast("☁️ 최종 데이터를 안전하게 백업하는 중...");
+                            await dbService.saveProgress(currentUser, diffPayload, false);
+                            setCloudBaselineSnapshot(progressData, currentUser);
+                            if (window.OfflineSync && typeof window.OfflineSync.markSynced === 'function') {
+                                window.OfflineSync.markSynced(window.lastSyncedUpdatedAt || new Date().toISOString(), currentUser);
+                            }
+                            console.log(`☁️ [Logout Backup] 로그아웃 전 최종 클라우드 부분 저장 성공 (${Object.keys(diffPayload).length}개 필드)!`);
+                        } else {
+                            console.log("☁️ [Logout Backup] 변경된 데이터가 없어 로그아웃 클라우드 저장을 건너뜁니다 (0 B).");
+                        }
                     }
                 }
             } catch (e) {
@@ -1936,7 +2157,7 @@ async function handleLogout() {
             resetStateToDefault();
         }
         
-        showToast("성공적으로 로그아웃되었습니다! 로컬 모드로 리로딩합니다...");
+        showToast("성공적으로 로그아웃되었습니다! 화면을 다시 불러옵니다...");
         
         setTimeout(() => {
             window.location.reload();

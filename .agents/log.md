@@ -27,6 +27,99 @@ graph TD
 - **`db.js`**: Firebase Firestore 기반 원격 저장 및 미지원 시 LocalStorage 기반의 가상 로컬 클라우드 전환 처리.
 - **`player/player_data.js`**: 전체 축구선수 카드 스펙(오버롤, 세부 능력치, 포지션 등)을 동적으로 로드.
 
+### 📜 로그인·계정전환 모달(`#authModal`) 세로 스크롤 지원 (2026-12-02)
+* **날짜·시간**: 2026-12-02 18:39 (KST)
+* **요청 요약**:
+  - 저장된 계정 목록이나 동기화 제어판이 화면 높이를 초과할 때도 로그인 및 계정전환 화면(`#authModal`)이 잘리지 않고 세로 스크롤되도록 수정.
+* **수행 내용**:
+  1. `css/global.css`: `.auth-modal-drawer`에 `max-height: 88vh / 88dvh`, `flex-direction: column`, `overflow: hidden` 적용 및 `.drawer-header` `flex-shrink: 0` 고정, `.auth-modal-content`에 `flex: 1 1 auto`, `min-height: 0`, `overflow-y: auto`, `-webkit-overflow-scrolling: touch`, `overscroll-behavior: contain` 추가 (`@media (max-width: 640px)`에서 `90dvh` 및 패딩 최적화, `css/global.css?v=3.6`).
+  2. `js/auth.js`: `openAuthModal()` 및 `openOtherAccountLogin()`에서 `.auth-modal-content` `scrollTop = 0` 초기화 추가 (`js/auth.js?v=2.94`).
+  3. `tests/test_offline_mode.py`: `test_11_auth_modal_vertical_scroll_css` 추가.
+* **변경 파일**: `css/global.css`, `js/auth.js`, `index.html`, `tests/test_offline_mode.py`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**: `python -m unittest discover -s tests -p "test_*.py" -v` 16/16 ALL PASS (`1.112s`), `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (로컬 검증 완료, Git 푸시 대기)
+
+### 🔄 업데이트 확인 정확도 및 GitHub Pages 즉시 갱신 보완 (2026-12-02)
+* **날짜·시간**: 2026-12-02 18:37 (KST)
+* **요청 요약**:
+  - `checkAppUpdate()`에서 `file://` 환경·서버 조회 실패 안내 명확화 및 새 버전 감지 시 GitHub Pages 10분 HTTP 캐시 우회 즉시 갱신 반영.
+* **수행 내용**:
+  1. `js/offline_sync.js`: `global.location.protocol === 'file:'` 안내 토스트 추가, `versionFetchOk` 플래그로 조회 실패 시 오류 토스트 분리, `appUpdated === true`일 때만 `navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })`로 재등록·즉시 업데이트 수행.
+  2. `index.html`, `tests/test_offline_mode.py`: `js/offline_sync.js?v=1.3` 범프 및 `protocol === 'file:'` / `versionFetchOk` / `updateViaCache: 'none'` 검증 추가.
+* **변경 파일**: `js/offline_sync.js`, `index.html`, `tests/test_offline_mode.py`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**: `python -m unittest discover -s tests -p "test_*.py" -v` 15/15 ALL PASS (`1.212s`), `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (로컬 검증 완료, Git 푸시 대기)
+
+### 📜 로그인·계정전환 모달(`#authModal`) 세로 스크롤 지원 (2026-12-02)
+* **날짜·시간**: 2026-12-02 18:39 (KST)
+* **요청 요약**:
+  - 저장된 계정 목록이나 동기화 제어판이 화면 높이를 초과할 때도 로그인 및 계정전환 화면(`#authModal`)이 잘리지 않고 세로 스크롤되도록 수정.
+* **수행 내용**:
+  1. `css/global.css`: `.auth-modal-drawer`에 `max-height: 88vh / 88dvh`, `flex-direction: column`, `overflow: hidden` 적용 및 `.drawer-header` `flex-shrink: 0` 고정, `.auth-modal-content`에 `flex: 1 1 auto`, `min-height: 0`, `overflow-y: auto`, `-webkit-overflow-scrolling: touch`, `overscroll-behavior: contain` 추가 (`@media (max-width: 640px)`에서 `90dvh` 및 패딩 최적화, `css/global.css?v=3.6`).
+  2. `js/auth.js`: `openAuthModal()` 및 `openOtherAccountLogin()`에서 `.auth-modal-content` `scrollTop = 0` 초기화 추가 (`js/auth.js?v=2.94`).
+  3. `tests/test_offline_mode.py`: `test_11_auth_modal_vertical_scroll_css` 추가.
+* **변경 파일**: `css/global.css`, `js/auth.js`, `index.html`, `tests/test_offline_mode.py`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**: `python -m unittest discover -s tests -p "test_*.py" -v` 16/16 ALL PASS (`1.112s`), `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (로컬 검증 완료, Git 푸시 대기)
+
+### 🔄 업데이트 확인 정확도 및 GitHub Pages 즉시 갱신 보완 (2026-12-02)
+* **날짜·시간**: 2026-12-02 18:37 (KST)
+* **요청 요약**:
+  - `checkAppUpdate()`에서 `file://` 환경·서버 조회 실패 안내 명확화 및 새 버전 감지 시 GitHub Pages 10분 HTTP 캐시 우회 즉시 갱신 반영.
+* **수행 내용**:
+  1. `js/offline_sync.js`: `global.location.protocol === 'file:'` 안내 토스트 추가, `versionFetchOk` 플래그로 조회 실패 시 오류 토스트 분리, `appUpdated === true`일 때만 `navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })`로 재등록·즉시 업데이트 수행.
+  2. `index.html`, `tests/test_offline_mode.py`: `js/offline_sync.js?v=1.3` 범프 및 `protocol === 'file:'` / `versionFetchOk` / `updateViaCache: 'none'` 검증 추가.
+* **변경 파일**: `js/offline_sync.js`, `index.html`, `tests/test_offline_mode.py`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**: `python -m unittest discover -s tests -p "test_*.py" -v` 15/15 ALL PASS (`1.212s`), `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (로컬 검증 완료, Git 푸시 대기)
+
+### 👥 아이디별 백업 상태 키 분리 및 빠른 계정 전환 기능 보강 (2026-12-02)
+* **날짜·시간**: 2026-12-02 18:34 (KST)
+* **요청 요약**:
+  - 한 기기에서 여러 계정을 번갈아 사용할 때 백업 상태가 섞이지 않도록 아이디별 키 분리 및 오프라인 원탭 계정 전환·다른 아이디 로그인 UI 보강 (푸시는 사용자 확인 후 진행).
+* **수행 내용**:
+  1. `db.js`, `js/offline_sync.js`, `js/auth.js`: `fc_star_unsynced_changes_<uid>`, `fc_star_last_cloud_backup_at_<uid>`, `fc_star_last_wifi_auto_sync_date_<uid>`, `fc_star_last_synced_updated_at_<uid>` 계정별 분리(레거시 소유자 일치 시 폴백 유지).
+  2. `js/offline_sync.js`: 기기 내 `fc_star_user_<uid>` 계정을 스캔·정렬하는 `listSavedLocalAccounts()`와 DOM API 기반 `renderSavedAccountsUI()` 추가.
+  3. `js/auth.js`, `index.html`, `css/global.css`: `switchToSavedLocalAccount()`, `openOtherAccountLogin()`, `cancelOtherAccountLogin()` 구현, 모달 내 저장 계정 빠른 전환 카드 및 로그인 화면 바로 시작 목록·미백업 안내 추가, `handleLogout()` 미백업 경고 문구 보강 (`css/global.css?v=3.5`, `db.js?v=2.12`, `js/auth.js?v=2.93`, `js/offline_sync.js?v=1.2`).
+  4. `tests/test_offline_mode.py`: 아이디별 키 분리, 빠른 계정 전환 함수·DOM ID·스크립트 버전 검증(`test_10`) 추가.
+* **변경 파일**: `db.js`, `js/offline_sync.js`, `js/auth.js`, `index.html`, `css/global.css`, `tests/test_offline_mode.py`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**: `python -m unittest discover -s tests -p "test_*.py" -v` 15/15 ALL PASS (`1.151s`), `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (로컬 검증 완료, Git 푸시 대기)
+
+### 🧹 기존 "데이터 절약 모드" UI 및 중복 로직 삭제 (2026-12-02)
+* **날짜·시간**: 2026-12-02 18:27 (KST)
+* **요청 요약**:
+  - 오프라인-퍼스트(옵션 B)가 상시 기본 동작으로 전환됨에 따라 중복되는 기존 "데이터 절약 모드" 상태·토글 및 UI를 모두 삭제.
+* **수행 내용**:
+  1. `index.html`, `css/global.css`: 헤더 `#headerDataSaverBadge` 및 모달 `.data-saver-card`(`#dataSaverCheckbox`, `#dataSaverStatusDesc`) 완전 삭제, `#headerUnsyncedDot`을 `#headerAuthBtn` 내부로 이동, 스위치 클래스를 `.offline-toggle-switch` / `.offline-toggle-slider`로 정리 (`css/global.css?v=3.4`).
+  2. `js/state.js`, `js/auth.js`: `isDataSaverMode`, `toggleDataSaverMode()`, `updateDataSaverUI()` 및 저장 스키마 내 `isDataSaverMode` 필드 삭제, `saveUserProgress()`에서 `if (!isLoginBackup)`으로 플레이 중 자동 업로드 상시 차단 (`js/state.js?v=4.3`, `js/auth.js?v=2.92`).
+  3. `js/offline_sync.js`: `updateOfflineSyncUI()`가 `#headerAuthBtn` 툴팁과 `#headerUnsyncedDot`을 직접 제어하도록 수정 (`js/offline_sync.js?v=1.1`).
+  4. `tests/test_offline_mode.py`: 구 데이터 절약 모드 UI/식별자 미존재 및 상시 오프라인-퍼스트 차단 검증 추가.
+* **변경 파일**: `index.html`, `css/global.css`, `js/state.js`, `js/auth.js`, `js/offline_sync.js`, `tests/test_offline_mode.py`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**: `python -m unittest discover -s tests -p "test_*.py" -v` 14/14 ALL PASS (`1.197s`), `git diff --check` 결함 0건.
+* **최종 상태**: 완료
+
+### 📶 안드로이드용 옵션 B (반자동 하이브리드 오프라인-퍼스트 PWA) 구현 (2026-12-02)
+* **날짜·시간**: 2026-12-02 18:20 (KST)
+* **요청 요약**:
+  - 모바일(안드로이드) 데이터 사용량을 사실상 `0 KB` 수준으로 줄이기 위해 평소에는 완전 오프라인 로컬 플레이로 동작하고, 확실한 Wi-Fi 연결 시에만 하루 1회 자동 업데이트 확인/백업 및 수동 원탭 백업·복원·이미지 프리캐시를 제공하는 옵션 B 아키텍처 구현.
+* **수행 내용**:
+  1. **전면 `Cache-First` SW & 초경량 버전 매니페스트 (`version.json`, `sw.js`, `js/difficulty_config.js`)**:
+     - `version.json` 신설 (`appVersion: v505`, `difficultyUpdatedAt` 연동).
+     - `sw.js` (`CACHE_NAME = 'fc-star-v505'`): `networkFirst` 제거, `version.json` 및 `?force_network=`만 `networkOnly`로 직접 조회하고 `index.html`, JS, CSS, `difficulty_config.json`, 이미지, 외부 CDN은 모두 `cacheFirst`로 전환. `IMAGE_CACHE_NAME`·`EXTERNAL_CACHE_NAME` 영구 보존, `SKIP_WAITING` 메시지 처리 추가.
+     - `js/difficulty_config.js`: 부팅 시 네트워크 `fetch` 없이 `localStorage` 캐시(`fc_star_difficulty_config_cache`) 우선 복원, `forceNetwork: true`일 때만 서버 재조회.
+  2. **Firebase 평시 오프라인 격리 & PvP 온디맨드 연결 (`db.js`, `js/realtime.js`, `js/state.js`)**:
+     - `db.js`: `enablePersistence()` 완료 후 `disableNetwork()` 호출, `setNetworkEnabled()` 및 `withOnlineNetwork()`로 `login`/`register`/`saveProgress`/`getUserData` 수행 시에만 일시 연결 후 즉시 오프라인 복귀.
+     - `js/realtime.js`: `handleCreatePvpRoom()`·`handleJoinPvpRoom()`에서 `window.__fcPvpActive = true` + `setNetworkEnabled(true)`, `cleanupPvpMatch()`에서 `false`로 복구.
+     - `js/state.js`: `isDataSaverMode` 기본값 `true` (오프라인-퍼스트 기본 활성).
+  3. **Android Wi-Fi 감지 및 수동 동기화 UI (`js/offline_sync.js`, `js/auth.js`, `app.js`, `index.html`, `css/global.css`)**:
+     - `js/offline_sync.js`: `navigator.connection?.type === 'wifi' && !saveData` 확인 시 하루 1회 자동 업데이트/미백업 동기화(셀룰러/미확인 시 자동 통신 Fail-Safe 차단, 기기별 예외 스위치 포함), `navigator.storage.persist()` 요청, 수동 클라우드 백업·불러오기·업데이트 확인·새 버전 적용·Wi-Fi 전체 이미지 미리 저장 구현.
+     - `js/auth.js`, `app.js`: 부팅 시 강제 로그아웃 대신 `restoreOfflineSessionOnBoot()`로 마지막 계정 즉시 오프라인 진입(+3 FP 일일 보상 포함), `register('sw.js', { updateViaCache: 'all' })` 적용.
+     - `index.html`, `css/global.css`: 헤더 미백업 알림 점(`#headerUnsyncedDot`), 계정 모달 내 오프라인·동기화 제어판 및 `js/offline_sync.js?v=1.0` 연동.
+* **변경 파일**: `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`, `sw.js`, `js/difficulty_config.js`, `db.js`, `js/state.js`, `js/auth.js`, `js/realtime.js`, `app.js`, `index.html`, `css/global.css`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**: `python -m unittest discover -s tests -p "test_*.py" -v` 14/14 ALL PASS (`1.191s`), `sw.js` ASSETS 전수 존재 및 XSS/보안 규칙 검증 PASS, `git diff --check` 결함 0건.
+* **최종 상태**: 완료
+
 ### 🚀 모바일 데이터 절감 최적화 (1번 안 B: 친구·전체 컬렉션 조회 차단, 2번: 외부 CDN SW 캐시, 3번: Firestore Diff 부분 업로드) (2026-12-01)
 * **날짜·시간**: 2026-12-01 20:36 (KST)
 * **요청 요약**:

@@ -1,4 +1,58 @@
 ## 현재 작업
+- 목표: 아이디별 백업 상태 키 분리 및 빠른 계정 전환 기능 보강 (로컬 적용 · 푸시 대기)
+- 상태: 완료 (푸시 제외, 사용자 확인 대기)
+- 주요 변경 및 검증 결과:
+  1. **아이디별 동기화·백업 상태 키 분리 (`db.js`, `js/offline_sync.js`, `js/auth.js`)**:
+     - `fc_star_unsynced_changes_<uid>`, `fc_star_last_cloud_backup_at_<uid>`, `fc_star_last_wifi_auto_sync_date_<uid>`, `fc_star_last_synced_updated_at_<uid>`로 계정별 완전 분리(레거시 공통 키 소유자 일치 시 하위 호환 폴백 지원).
+     - `db.js` `saveProgress()` 및 `js/auth.js` `getUserLastSyncedUpdatedAt()`/`setUserLastSyncedUpdatedAt()` 연동으로 계정 전환 시 클라우드 동기화 기준 시각 혼선 방지.
+  2. **오프라인 빠른 계정 전환 & 다른 아이디 로그인 (`js/offline_sync.js`, `js/auth.js`, `index.html`, `css/global.css`)**:
+     - `listSavedLocalAccounts()` & `renderSavedAccountsUI()`: 기기에 저장된 모든 계정(`fc_star_user_<uid>`)의 레벨·FP·카드 수·미백업 상태를 안전한 DOM API로 목록 렌더링.
+     - `switchToSavedLocalAccount(targetUserId)`: 현재 계정을 안전 저장 후 오프라인에서도 원탭 즉시 전환(+3 FP 일일 보상 및 계정별 상태 복원).
+     - `openOtherAccountLogin()` / `cancelOtherAccountLogin()`: 로그아웃 없이 바로 다른 아이디 로그인/가입 화면 진입(미백업 안내 및 `[← 현재 계정으로 돌아가기]` 지원), `handleLogout()` 시 미백업 경고 안내 강화.
+  3. **업데이트 확인 정확도·즉시 갱신 보완 (`js/offline_sync.js`, `index.html`)**:
+     - `checkAppUpdate()`: `file://` 프로토콜 안내, `versionFetchOk` 플래그로 `version.json` 조회 실패 시 거짓 최신 버전 안내 차단, 새 버전 감지 시 `register('sw.js', { updateViaCache: 'none' })`로 GitHub Pages HTTP 캐시 우회 즉시 갱신(`js/offline_sync.js?v=1.3`).
+  4. **로그인·계정전환 모달(`#authModal`) 세로 스크롤 지원 (`css/global.css`, `js/auth.js`, `index.html`)**:
+     - `.auth-modal-drawer`에 `max-height: 88vh / 88dvh`, `display: flex`, `flex-direction: column`, `overflow: hidden` 적용 및 헤더 고정(`flex-shrink: 0`).
+     - `.auth-modal-content`에 `flex: 1 1 auto`, `min-height: 0`, `overflow-y: auto`, `-webkit-overflow-scrolling: touch`, `overscroll-behavior: contain` 적용(모바일 `max-width: 640px` `90dvh` 및 여백 최적화, 뷰 전환 시 `scrollTop = 0` 초기화).
+  5. **검증 (`tests/test_offline_mode.py`, `tests/test_difficulty_dashboard.py`)**:
+     - `python -m unittest discover -s tests -p "test_*.py" -v`: 16/16 ALL PASS (`1.112s`), `git diff --check` 결함 0건.
+- 다음 단계: 사용자 확인 후 지시 시 `main` 브랜치 커밋·푸시
+
+## 이전 작업
+- 목표: 기존 "데이터 절약 모드" 상태·로직 및 UI 전면 삭제 (오프라인-퍼스트 상시 적용으로 단일화)
+- 상태: 완료
+- 주요 변경 및 검증 결과:
+  1. **UI 및 스타일 삭제 (`index.html`, `css/global.css`, `js/offline_sync.js`)**:
+     - 헤더의 `#headerDataSaverBadge` 및 모달 내 `.data-saver-card`(`#dataSaverCheckbox`, `#dataSaverStatusDesc`) 완전 삭제.
+     - 미백업 알림 점(`#headerUnsyncedDot`)을 `#headerAuthBtn` 우상단으로 이동하고 `OfflineSync.updateOfflineSyncUI()`가 `#headerAuthBtn` 툴팁과 점을 갱신하도록 변경.
+     - 스위치 클래스를 `.offline-toggle-switch` / `.offline-toggle-slider`로 정리 (`css/global.css?v=3.4`, `js/offline_sync.js?v=1.1`).
+  2. **상태·로직 단일화 (`js/state.js`, `js/auth.js`)**:
+     - `isDataSaverMode`, `toggleDataSaverMode()`, `updateDataSaverUI()`, `applyUserDataToState`/`collectCurrentUserProgressData`/`buildLegacyProgressFromLocalStorage` 내 `isDataSaverMode` 필드 모두 삭제 (`js/state.js?v=4.3`, `js/auth.js?v=2.92`).
+     - `saveUserProgress()`에서 일반 플레이 중 클라우드 자동 업로드를 `if (!isLoginBackup)`으로 상시 차단(로컬 저장 + 미백업 마크만 수행, 수동 백업/Wi-Fi 하루 1회/로그인 시에만 전송).
+  3. **검증 (`tests/test_offline_mode.py`, `tests/test_difficulty_dashboard.py`)**:
+     - `python -m unittest discover -s tests -p "test_*.py" -v`: 14/14 ALL PASS (`1.197s`), `git diff --check` 결함 0건.
+- 다음 단계: 완료 보고 및 `main` 브랜치 커밋·푸시 대기
+
+## 이전 작업
+- 목표: 안드로이드용 옵션 B (반자동 하이브리드 오프라인-퍼스트 PWA) 구현
+- 상태: 완료
+- 주요 변경 및 검증 결과:
+  1. **전면 `Cache-First` 영구 캐시 & 초경량 버전 체크 (`version.json`, `sw.js`, `js/difficulty_config.js`)**:
+     - `sw.js` (`CACHE_NAME = 'fc-star-v505'`): `version.json` 및 `?force_network=` 요청만 `networkOnly`로 직접 조회하고 `index.html`, JS, CSS, `difficulty_config.json`, 이미지, 외부 CDN(`flagcdn.com`, Firebase/FontAwesome CDN)을 전부 `cacheFirst`로 전환 (`IMAGE_CACHE_NAME`, `EXTERNAL_CACHE_NAME` 영구 보존, `SKIP_WAITING` 지원).
+     - `js/difficulty_config.js`: 부팅 시 네트워크 `fetch` 없이 `localStorage` 캐시(`fc_star_difficulty_config_cache`) 우선 복원, 업데이트 확인(`forceNetwork: true`) 시에만 서버 재조회.
+  2. **평시 Firebase 오프라인 격리 & PvP 온디맨드 연결 (`db.js`, `js/realtime.js`, `js/state.js`)**:
+     - `db.js`: `enablePersistence()` 완료 후 `disableNetwork()` 호출해 평시 네트워크 차단, `setNetworkEnabled()` / `withOnlineNetwork()` 참조 카운트로 `login`/`register`/`saveProgress`/`getUserData` 시에만 일시 연결 후 즉시 차단.
+     - `js/realtime.js`: PvP 방 생성/입장 시 `window.__fcPvpActive = true` + `setNetworkEnabled(true)`, `cleanupPvpMatch()` 종료 시 `false`로 복귀.
+     - `js/state.js`: `isDataSaverMode` 기본값을 오프라인-퍼스트(`true`, 명시적 `'false'` 시에만 해제)로 전환.
+  3. **Android Wi-Fi 감지·하루 1회 자동 동기화·수동 제어판 (`js/offline_sync.js`, `js/auth.js`, `app.js`, `index.html`, `css/global.css`)**:
+     - `js/offline_sync.js`: `navigator.connection?.type === 'wifi' && !saveData` 확인 시에만 하루 1회 자동 업데이트/백업 허용 (`cellular` 및 연결 미확인 환경은 Fail-Safe 차단, 미확인 환경용 기기별 예외 스위치 제공). `navigator.storage.persist()` 영구 스토리지 요청, 수동 백업/불러오기/업데이트 확인/새 버전 적용/Wi-Fi 전체 이미지 미리 저장 UI 제공.
+     - `js/auth.js` & `app.js`: 강제 로그아웃 초기화 제거, `restoreOfflineSessionOnBoot()`로 마지막 계정 즉시 오프라인 진입(일일 +3 FP 로컬 보상 포함), `register('sw.js', { updateViaCache: 'all' })` 적용, 헤더 미백업 알림 점(`#headerUnsyncedDot`) 연동.
+  4. **검증 (`tests/test_offline_mode.py`, `tests/test_difficulty_dashboard.py`)**:
+     - `python -m unittest discover -s tests -p "test_*.py" -v`: 14/14 ALL PASS (`1.191s`).
+     - `git diff --check`: 결함 0건.
+- 다음 단계: 완료 보고 및 사용자 확인 후 `main` 브랜치 커밋·푸시 대기
+
+## 이전 작업
 - 목표: 모바일 데이터 절감 최적화 1·2·3번 일괄 구현 (1번 안 B: 친구 탭 및 전체 유저 컬렉션 조회 차단 + 2번: 외부 CDN 영구 SW 캐시 + 3번: Firestore Diff 부분 업데이트 및 무변경 업로드 스킵)
 - 상태: 완료
 - 주요 변경 및 검증 결과:

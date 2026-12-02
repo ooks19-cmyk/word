@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FC STAR CARD - 축구 카드 수집 게임</title>
-    <link rel="stylesheet" href="css/global.css?v=3.2">
+    <link rel="stylesheet" href="css/global.css?v=3.6">
     <link rel="stylesheet" href="style.css?v=2.6">
     <link rel="stylesheet" href="css/market.css?v=1.1">
     <link rel="stylesheet" href="css/friend.css?v=1.3">
@@ -47,12 +47,6 @@
             </label>
         </div>
 
-        <!-- 🌱 데이터 절약 모드 배지 (아이콘 전용 배지, 클릭 시 계정 설정) -->
-        <div id="headerDataSaverBadge" class="header-data-saver-badge" onclick="openAuthModal()"
-            title="🌱 데이터 절약 모드 켜짐 (접속 시에만 클라우드 백업)">
-            <i class="fa-solid fa-leaf"></i>
-        </div>
-
         <div class="header-points" id="headerPointsWidget" onclick="developerSetPoints()">
             <i class="fa-solid fa-coins" style="color: #ffd700; margin-right: 4px;"></i>
             <span>FP: <strong id="userPointsVal" style="color:#ffd700;">0</strong></span>
@@ -63,6 +57,7 @@
         <button class="header-auth-btn" id="headerAuthBtn" onclick="toggleAuthModal()">
             <i class="fa-solid fa-user-lock"></i>
             <span id="headerAuthText">로그인</span>
+            <span id="headerUnsyncedDot" class="header-unsynced-dot" style="display: none;"></span>
         </button>
     </header>
 
@@ -1805,29 +1800,72 @@
                     <h2 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 0.5rem;">환영합니다, <span
                             id="loggedInUserText" style="color: #00ff87;">ID</span>님!</h2>
                     <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.2rem;">
-                        현재 클라우드 동기화 모드로 안전하게 연결되어 있습니다.
+                        오프라인 우선 모드로 안전하게 기기에 저장되고 있습니다.
                     </p>
 
-                    <!-- 🌱 데이터 절약 모드 설정 카드 -->
-                    <div class="data-saver-card">
-                        <div class="data-saver-header">
-                            <div class="data-saver-title-group">
-                                <i class="fa-solid fa-leaf" style="color: #00ff87; font-size: 1.25rem;"></i>
-                                <div style="text-align: left;">
-                                    <div style="font-weight: 700; font-size: 0.95rem; color: #ffffff;">데이터 절약 모드</div>
-                                    <div style="font-size: 0.76rem; color: var(--text-muted);">접속/로그인 시점에만 클라우드 백업</div>
-                                </div>
+                    <!-- 📶 안드로이드 Wi-Fi & 오프라인 반자동 동기화 제어판 (옵션 B) -->
+                    <div class="offline-sync-card">
+                        <div class="offline-sync-top-row">
+                            <span style="font-weight: 800; font-size: 0.9rem; color: #e2e8f0;">
+                                <i class="fa-solid fa-wifi" style="color: #38bdf8; margin-right: 6px;"></i>오프라인 · 동기화 제어
+                            </span>
+                            <span id="offlineNetStatusBadge" class="offline-status-pill">연결 확인 중...</span>
+                        </div>
+                        <div id="offlineBackupStatusText" class="offline-backup-meta">
+                            마지막 백업: 기록 없음
+                        </div>
+                        <div class="offline-sync-grid">
+                            <button type="button" class="offline-action-btn primary"
+                                onclick="window.OfflineSync && OfflineSync.manualCloudBackup()">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>클라우드 백업
+                            </button>
+                            <button type="button" class="offline-action-btn"
+                                onclick="window.OfflineSync && OfflineSync.manualCloudRestore()">
+                                <i class="fa-solid fa-cloud-arrow-down"></i>클라우드 불러오기
+                            </button>
+                            <button type="button" class="offline-action-btn"
+                                onclick="window.OfflineSync && OfflineSync.checkAppUpdate(true)">
+                                <i class="fa-solid fa-arrows-rotate"></i>업데이트 확인
+                            </button>
+                            <button type="button" class="offline-action-btn" id="btnPrecacheImages"
+                                onclick="window.OfflineSync && OfflineSync.precacheAllImagesOnWifi()">
+                                <i class="fa-solid fa-box-archive"></i>이미지 미리 저장
+                            </button>
+                        </div>
+                        <div id="offlinePrecacheStatus" class="offline-backup-meta" style="font-size: 0.72rem;">
+                            선수 카드·국기 이미지는 한 번 불러오면 영구 캐시에 보관됩니다.
+                        </div>
+                        <button type="button" id="btnApplyAppUpdate" class="offline-action-btn update-apply"
+                            style="display: none;"
+                            onclick="window.OfflineSync && OfflineSync.applyPendingAppUpdate()">
+                            ✨ 새 버전 지금 적용
+                        </button>
+                        <div class="offline-device-toggle-row">
+                            <div style="text-align: left; line-height: 1.35;">
+                                <div style="font-weight: 700; color: #f1f5f9;">이 기기에서 하루 1회 자동 동기화 허용</div>
+                                <div style="font-size: 0.7rem; color: #94a3b8;">Wi-Fi 판별이 안 되는 PC/브라우저용 (모바일 데이터에서는 항상 차단)</div>
                             </div>
-                            <label class="data-saver-switch">
-                                <input type="checkbox" id="dataSaverCheckbox"
-                                    onchange="toggleDataSaverMode(this.checked)">
-                                <span class="data-saver-slider"></span>
+                            <label class="offline-toggle-switch">
+                                <input type="checkbox" id="offlineAutoDeviceCheckbox"
+                                    onchange="window.OfflineSync && OfflineSync.setAllowAutoSyncOnDevice(this.checked)">
+                                <span class="offline-toggle-slider"></span>
                             </label>
                         </div>
-                        <div id="dataSaverStatusDesc" class="data-saver-desc">
-                            <i class="fa-solid fa-circle-info" style="color: #94a3b8; margin-right: 4px;"></i>
-                            <strong>실시간 백업 켜짐</strong>: 경기, 팩 개봉 등 모든 플레이 데이터가 실시간으로 클라우드에 자동 저장됩니다.
+                    </div>
+
+                    <!-- 👥 저장된 계정 빠른 전환 (오프라인 지원) -->
+                    <div class="offline-sync-card" style="border-color: rgba(148, 163, 184, 0.25);">
+                        <div class="offline-sync-top-row">
+                            <span style="font-weight: 800; font-size: 0.9rem; color: #e2e8f0;">
+                                <i class="fa-solid fa-users" style="color: #a78bfa; margin-right: 6px;"></i>저장된 계정 빠른 전환
+                            </span>
+                            <span style="font-size: 0.72rem; color: #94a3b8;">오프라인 전환 지원</span>
                         </div>
+                        <div id="offlineSavedAccountList" class="offline-account-list"></div>
+                        <button type="button" class="offline-action-btn" style="width: 100%;"
+                            onclick="openOtherAccountLogin()">
+                            <i class="fa-solid fa-user-plus"></i>다른 아이디로 로그인 / 가입
+                        </button>
                     </div>
 
                     <button class="btn-open-pack" onclick="openTrafficReportModal()"
@@ -1844,6 +1882,13 @@
                 <!-- User Logged Out State Input Form -->
                 <div id="authLoggedOutState"
                     style="display: flex; flex-direction: column; gap: 1.5rem; padding: 1rem 0;">
+                    <div id="switchAccountUnsyncedNotice" class="offline-switch-notice" style="display: none;"></div>
+                    <div id="offlineLoggedOutAccountsBox" class="offline-saved-box" style="display: none;">
+                        <div style="font-size: 0.8rem; font-weight: 800; color: #38bdf8;">
+                            <i class="fa-solid fa-bolt" style="margin-right: 5px;"></i>이 기기에 저장된 계정 바로 시작
+                        </div>
+                        <div id="offlineLoggedOutSavedAccountList" class="offline-account-list"></div>
+                    </div>
                     <p
                         style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; text-align: center; margin-bottom: 0.5rem;">
                         아이디 로그인 시 나의 선수 컬렉션, 포메이션 및 리그 정보가 클라우드에 자동 백업되며 다른 기기에서도 동기화됩니다!
@@ -1871,6 +1916,11 @@
                     <button class="btn-open-pack" id="btnGuestAuth" onclick="handleGuestPlay()"
                         style="width: 100%; margin-top: 0.6rem; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.15); color: #cbd5e1; box-shadow: none;">
                         <i class="fa-solid fa-user-secret" style="margin-right: 6px;"></i>로그인 없이 시작 (게스트)
+                    </button>
+
+                    <button type="button" id="btnCancelSwitchLogin" class="offline-action-btn"
+                        style="display: none; width: 100%;" onclick="cancelOtherAccountLogin()">
+                        ← 현재 계정으로 돌아가기
                     </button>
 
                     <!-- Toggle Mode Link -->
@@ -2568,9 +2618,9 @@
     <script src="other_teams_data_jleague.js?v=1.1"></script>
     <script src="other_teams_data_ligue1.js?v=1.0"></script>
     <script src="js/traffic_logger.js?v=1.1"></script>
-    <script src="db.js?v=2.10"></script>
+    <script src="db.js?v=2.12"></script>
     <script src="sound.js?v=1.2"></script>
-    <script src="js/state.js?v=4.1"></script>
+    <script src="js/state.js?v=4.3"></script>
     <script src="js/utils.js?v=1.3"></script>
     <script src="js/card.js?v=2.6"></script>
     <script src="quiz.js?v=1.10"></script>
@@ -2743,10 +2793,11 @@
 
     <script src="js/update_data.js?v=2.85"></script>
     <script src="js/friend.js?v=1.6"></script>
-    <script src="js/auth.js?v=2.90"></script>
-    <script src="js/realtime.js?v=2.5"></script>
+    <script src="js/auth.js?v=2.94"></script>
+    <script src="js/offline_sync.js?v=1.3"></script>
+    <script src="js/realtime.js?v=2.6"></script>
     <script src="js/coach_advisor.js?v=1.3"></script>
-    <script src="app.js?v=4.6"></script>
+    <script src="app.js?v=4.7"></script>
     <script>
         if (typeof updateGlowTheme === 'function') {
             updateGlowTheme();
