@@ -27,6 +27,28 @@ graph TD
 - **`db.js`**: Firebase Firestore 기반 원격 저장 및 미지원 시 LocalStorage 기반의 가상 로컬 클라우드 전환 처리.
 - **`player/player_data.js`**: 전체 축구선수 카드 스펙(오버롤, 세부 능력치, 포지션 등)을 동적으로 로드.
 
+### ⭐ '두에' 월드클래스 등급 선수 카드 등록 (OVR 94, RW, PARIS SAINT-GERMAIN) 및 WebP·CSV·PWA 동기화 (2026-12-03)
+* **날짜·시간**: 2026-12-03 21:40 (KST)
+* **요청 요약**:
+  - 신규 월드클래스 선수 '두에' (`desire_doue`, `worldclass`, OVR 94) 등록 및 이미지 WebP 최적화·CSV·PWA 동기화.
+* **수행 내용**:
+  1. **이미지 WebP 표준 최적화 (`player2/두에.webp`)**:
+     - `600x600` RGBA(`36,316 bytes`) -> `480x480` RGBA(`27,268 bytes`, **-24.9%**) 리사이즈 및 WebP(`quality=82, method=6`) 저장, 투명 배경·화질 확인 완료.
+  2. **카드 DB 등록 및 CSV 동기화 (`player_data.js`, `선수데이터.csv`)**:
+     - `desire_doue`: `두에`, `worldclass`, OVR `94`, `RW`, `France`, `PARIS SAINT-GERMAIN`, `player2/두에.webp`, `PAC 93, SHO 91, PAS 90, DRI 96, DEF 58, PHY 79` 신규 등록.
+     - `convert_js_to_csv.py` 실행으로 `선수데이터.csv` 124명(125행) 동기화 완료.
+  3. **PWA·오프라인 매니저 버전 동기화 (`index.html`, `sw.js`, `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`)**:
+     - `index.html`: `player_data.js?v=2.18`, `js/offline_sync.js?v=1.5` 상향.
+     - `sw.js`, `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`: `v507` 일괄 동기화 (`IMAGE_CACHE_NAME`/`EXTERNAL_CACHE_NAME` 유지).
+* **변경 파일**: `player2/두에.webp`, `player_data.js`, `선수데이터.csv`, `index.html`, `sw.js`, `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**:
+  - `node --check player_data.js sw.js js/offline_sync.js` PASS.
+  - 전체 124종 카드 이미지 실재 및 `.webp` 규격 검사 PASS (누락 0건, 비WebP 0건).
+  - Node 회귀 테스트 9종(`canonical_player_identity`, `achievements_reconciliation`, `cloud_save_throttle`, `position_match_goal_bonus`, `market_mode`, `quiz_subjective`, `squad_bench`, `league_daily_rp_extra`, `traffic_logger`) PASS.
+  - Python 테스트 `python -m unittest discover -s tests -p "test_*.py" -v`: 18/18 ALL PASS.
+  - `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (사용자 확인 및 깃 커밋·푸시 대기)
+
 ### ✨ 카드 후광 어두운 primary 색상 자동 보정 (방안 A) (2026-12-02)
 * **날짜·시간**: 2026-12-02 19:01 (KST)
 * **요청 요약**:

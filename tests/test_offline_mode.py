@@ -16,7 +16,7 @@ class TestOfflineFirstHybridMode(unittest.TestCase):
         offline_js = (ROOT / "js" / "offline_sync.js").read_text(encoding="utf-8")
 
         app_ver = version_data.get("appVersion")
-        self.assertEqual(app_ver, "v506")
+        self.assertEqual(app_ver, "v507")
         self.assertEqual(version_data.get("difficultyUpdatedAt"), diff_data.get("updatedAt"))
         self.assertIn(f"const CACHE_NAME = 'fc-star-{app_ver}';", sw_js)
         self.assertIn(f"const APP_VERSION = '{app_ver}';", offline_js)
@@ -128,7 +128,7 @@ class TestOfflineFirstHybridMode(unittest.TestCase):
         for legacy_id in ["headerDataSaverBadge", "dataSaverCheckbox", "dataSaverStatusDesc", "data-saver-card"]:
             self.assertNotIn(legacy_id, index_html)
 
-        self.assertIn('src="js/offline_sync.js?v=1.4"', index_html)
+        self.assertIn('src="js/offline_sync.js?v=1.5"', index_html)
         self.assertLess(
             index_html.index('src="js/auth.js'),
             index_html.index('src="js/offline_sync.js'),

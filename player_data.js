@@ -3155,6 +3155,31 @@ const CARDS_DATABASE = {
             def: 45,
             phy: 83
         }
+    },
+    "desire_doue": {
+        id: "desire_doue",
+        name: "두에",
+        rating: 94,
+        position: "RW",
+        nation: "France",
+        nationFlag: "https://flagcdn.com/w40/fr.png",
+        club: "PARIS SAINT-GERMAIN",
+        image: "player2/두에.webp",
+        rarity: "worldclass",
+        description: "파리 생제르맹(PSG)과 프랑스 대표팀의 차세대 슈퍼스타 크랙, 데지레 두에입니다. 현란한 발기술과 폭발적인 돌파력, 상대 수비를 얼어붙게 만드는 창조적인 드리블과 날카로운 감아차기 슈팅으로 빅매치마다 결정적인 활약을 펼치는 월드클래스 윙어입니다.",
+        theme: {
+            primary: "#000a20",
+            secondary: "#4facfe",
+            glow: "#00f2fe"
+        },
+        stats: {
+            pac: 93,
+            sho: 91,
+            pas: 90,
+            dri: 96,
+            def: 58,
+            phy: 79
+        }
     }
 };
 

@@ -1,4 +1,15 @@
 ## 현재 작업
+- 목표: 신규 월드클래스 선수 '두에' (`desire_doue`, OVR 94, RW, France/PARIS SAINT-GERMAIN) 등록, 이미지 WebP 최적화 및 CSV·PWA 캐시(`v507`) 동기화
+- 상태: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
+- 주요 변경 및 검증 결과:
+  1. `player2/두에.webp`: `600x600` RGBA(`36,316 B`) -> `480x480` RGBA(`27,268 B`, **-24.9%**) WebP 표준 최적화 및 시각 검증 완료.
+  2. `player_data.js`: `desire_doue` (`두에`, `worldclass`, OVR `94`, `RW`, `France`, `PARIS SAINT-GERMAIN`, `PAC 93, SHO 91, PAS 90, DRI 96, DEF 58, PHY 79`) 등록 (총 124명).
+  3. `선수데이터.csv`: `convert_js_to_csv.py` 실행으로 124명(125행) 동기화 완료.
+  4. `index.html`, `sw.js`, `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`: `player_data.js?v=2.18`, `js/offline_sync.js?v=1.5`, `v507` 버전 동기화 (`IMAGE_CACHE_NAME`/`EXTERNAL_CACHE_NAME` 유지).
+  5. 검증: `node --check player_data.js sw.js js/offline_sync.js` PASS, 전체 124종 WebP 실재 검사 PASS(누락 0), Node 회귀 테스트 9종 PASS, Python 단위 테스트 18/18 ALL PASS, `git diff --check` 결함 0건.
+- 다음 단계: 완료 보고 (사용자 확인 및 깃 커밋·푸시 대기)
+
+## 이전 작업
 - 목표: 카드 후광 어두운 theme.primary 자동 보정(방안 A) 및 덱 강화 스크롤 위치 유지(v506) 완료
 - 상태: 완료 (로컬 검증 완료, Git 푸시 대기)
 - 주요 변경 및 검증 결과:

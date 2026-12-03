@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fc-star-v506';
+const CACHE_NAME = 'fc-star-v507';
 const IMAGE_CACHE_NAME = 'fc-star-images-v1';
 const EXTERNAL_CACHE_NAME = 'fc-star-ext-v1';
 
