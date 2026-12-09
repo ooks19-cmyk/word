@@ -3180,6 +3180,31 @@ const CARDS_DATABASE = {
             def: 58,
             phy: 79
         }
+    },
+    "vitinha": {
+        id: "vitinha",
+        name: "비티냐",
+        rating: 94,
+        position: "CM",
+        nation: "Portugal",
+        nationFlag: "https://flagcdn.com/w40/pt.png",
+        club: "PARIS SAINT-GERMAIN",
+        image: "player2/비티냐.webp",
+        rarity: "worldclass",
+        description: "파리 생제르맹(PSG)과 포르투갈 국가대표팀의 중원을 지휘하는 차세대 마에스트로, 비티냐입니다. 유려한 턴과 탈압박 드리블, 경기 흐름을 완벽히 조율하는 정교한 패스 워크와 과감한 중거리 슈팅, 헌신적인 수비 가담까지 겸비한 월드클래스 중앙 미드필더입니다.",
+        theme: {
+            primary: "#000a20",
+            secondary: "#4facfe",
+            glow: "#00f2fe"
+        },
+        stats: {
+            pac: 84,
+            sho: 86,
+            pas: 95,
+            dri: 95,
+            def: 81,
+            phy: 78
+        }
     }
 };
 

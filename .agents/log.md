@@ -27,6 +27,22 @@ graph TD
 - **`db.js`**: Firebase Firestore 기반 원격 저장 및 미지원 시 LocalStorage 기반의 가상 로컬 클라우드 전환 처리.
 - **`player/player_data.js`**: 전체 축구선수 카드 스펙(오버롤, 세부 능력치, 포지션 등)을 동적으로 로드.
 
+### ⭐ '비티냐' 월드클래스 등급 선수 카드 등록 (OVR 94, CM, PARIS SAINT-GERMAIN) 및 WebP·CSV·PWA 동기화 (2026-12-09)
+* **날짜·시간**: 2026-12-09 15:05 (KST)
+* **요청 요약**:
+  - 신규 월드클래스 선수 '비티냐' (`vitinha`, `worldclass`, OVR 94) 등록 및 이미지 WebP 최적화·CSV·PWA 동기화.
+* **수행 내용**:
+  1. **이미지 WebP 표준 최적화 (`player2/비티냐.webp`)**:
+     - 업로드 PNG(`600x600` RGBA, `328,590 bytes`) -> `480x480` RGBA(`30,060 bytes`, **-90.9%**) 리사이즈 및 WebP(`quality=82, method=6`) 저장, 투명 배경·화질 확인 완료.
+  2. **카드 DB 등록 및 CSV 동기화 (`player_data.js`, `선수데이터.csv`)**:
+     - `vitinha`: `비티냐`, `worldclass`, OVR `94`, `CM`, `Portugal`, `PARIS SAINT-GERMAIN`, `player2/비티냐.webp`, `PAC 84, SHO 86, PAS 95, DRI 95, DEF 81, PHY 78` 신규 등록.
+     - `convert_js_to_csv.py` 실행으로 `선수데이터.csv` 125명(126행) 동기화.
+  3. **PWA 캐시·버전 동기화 (`index.html`, `sw.js`, `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`)**:
+     - `player_data.js?v=2.19`, `js/offline_sync.js?v=1.6`, `CACHE_NAME = 'fc-star-v508'`, `version.json`·`APP_VERSION` `v508` 동기화 (`IMAGE_CACHE_NAME` 유지).
+* **변경 파일**: `player2/비티냐.webp`, `player_data.js`, `선수데이터.csv`, `index.html`, `sw.js`, `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**: `node --check` 3종 PASS, 전체 125장 WebP 실재 검증 PASS(누락 0건), Node 회귀 테스트 6종 ALL PASS, Python 단위 테스트 18/18 ALL PASS (`1.388s`), `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
+
 ### ⭐ '두에' 월드클래스 등급 선수 카드 등록 (OVR 94, RW, PARIS SAINT-GERMAIN) 및 WebP·CSV·PWA 동기화 (2026-12-03)
 * **날짜·시간**: 2026-12-03 21:40 (KST)
 * **요청 요약**:
