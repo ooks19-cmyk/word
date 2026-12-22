@@ -1,4 +1,19 @@
 ## 현재 작업
+- 목표: 신규 월드클래스 선수 4명(`누누 멘데스`, `마르퀴뇨스`, `하키미`, `라모스` — 전원 OVR 94, PARIS SAINT-GERMAIN) 등록, WebP 최적화 및 CSV·PWA 캐시(`v509`) 동기화
+- 상태: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
+- 주요 변경 및 검증 결과:
+  1. 이미지 WebP 최적화 및 원본 정리:
+     - `player2/누누 멘데스.webp`: `26,958 B` -> `20,822 B` (`480x480` RGBA)
+     - `player2/마르퀴뇨스.webp`: `31,444 B` -> `25,212 B` (`480x480` RGBA)
+     - `player2/하키미.webp`: `29,396 B` -> `22,536 B` (`480x480` RGBA)
+     - `player2/라모스.webp`: `라모스.png`(`46,954 B`) -> `6,888 B` (`163x213` RGBA, **-85.3%**), 원본 `라모스.png`·`라모스.jpg` 정리
+  2. `player_data.js`: `nuno_mendes`(LB/Portugal), `marquinhos`(CB/Brazil), `achraf_hakimi`(RB/Morocco), `sergio_ramos`(CB/Spain) 등록 (전원 `worldclass`, OVR `94`, `PARIS SAINT-GERMAIN`, 총 129명).
+  3. `선수데이터.csv`: `convert_js_to_csv.py` 실행으로 129명(130행) 동기화 완료.
+  4. `index.html`, `sw.js`, `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`: `player_data.js?v=2.20`, `js/offline_sync.js?v=1.7`, `v509` 버전 동기화 (`IMAGE_CACHE_NAME`/`EXTERNAL_CACHE_NAME` 유지).
+  5. 검증: 전체 129종 WebP 실재 검사 PASS(누락 0), `node --check` 3종 PASS, Node 회귀 테스트 6종 ALL PASS, Python 단위 테스트 18/18 ALL PASS (`1.563s`), `git diff --check` 결함 0건.
+- 다음 단계: 완료 보고 (사용자 확인 및 깃 커밋·푸시 대기)
+
+## 이전 작업
 - 목표: 신규 월드클래스 선수 '비티냐' (`vitinha`, OVR 94, CM, Portugal/PARIS SAINT-GERMAIN) 등록, 이미지 WebP 최적화 및 CSV·PWA 캐시(`v508`) 동기화
 - 상태: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
 - 주요 변경 및 검증 결과:

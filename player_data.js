@@ -3205,6 +3205,106 @@ const CARDS_DATABASE = {
             def: 81,
             phy: 78
         }
+    },
+    "nuno_mendes": {
+        id: "nuno_mendes",
+        name: "누누 멘데스",
+        rating: 94,
+        position: "LB",
+        nation: "Portugal",
+        nationFlag: "https://flagcdn.com/w40/pt.png",
+        club: "PARIS SAINT-GERMAIN",
+        image: "player2/누누 멘데스.webp",
+        rarity: "worldclass",
+        description: "파리 생제르맹(PSG)과 포르투갈 국가대표팀의 왼쪽 측면을 지배하는 월드클래스 레프트백, 누누 멘데스입니다. 폭발적인 스피드와 저돌적인 오버래핑, 정교한 크로스와 탄탄한 대인 수비 능력까지 겸비해 공수 양면에서 상대를 압도하는 현대 축구의 대표 풀백입니다.",
+        theme: {
+            primary: "#000a20",
+            secondary: "#4facfe",
+            glow: "#00f2fe"
+        },
+        stats: {
+            pac: 95,
+            sho: 74,
+            pas: 90,
+            dri: 92,
+            def: 93,
+            phy: 90
+        }
+    },
+    "marquinhos": {
+        id: "marquinhos",
+        name: "마르퀴뇨스",
+        rating: 94,
+        position: "CB",
+        nation: "Brazil",
+        nationFlag: "https://flagcdn.com/w40/br.png",
+        club: "PARIS SAINT-GERMAIN",
+        image: "player2/마르퀴뇨스.webp",
+        rarity: "worldclass",
+        description: "파리 생제르맹(PSG)의 캡틴이자 브라질 국가대표팀의 핵심 수호신, 마르퀴뇨스입니다. 침착한 수비 리딩과 탁월한 인터셉트, 정확한 태클과 후방 빌드업을 책임지는 패스 능력, 그리고 흔들리지 않는 리더십으로 최후방을 굳건히 지키는 월드클래스 센터백입니다.",
+        theme: {
+            primary: "#000a20",
+            secondary: "#4facfe",
+            glow: "#00f2fe"
+        },
+        stats: {
+            pac: 86,
+            sho: 68,
+            pas: 87,
+            dri: 83,
+            def: 95,
+            phy: 93
+        }
+    },
+    "achraf_hakimi": {
+        id: "achraf_hakimi",
+        name: "하키미",
+        rating: 94,
+        position: "RB",
+        nation: "Morocco",
+        nationFlag: "https://flagcdn.com/w40/ma.png",
+        club: "PARIS SAINT-GERMAIN",
+        image: "player2/하키미.webp",
+        rarity: "worldclass",
+        description: "파리 생제르맹(PSG)과 모로코 국가대표팀의 오른쪽 측면을 질주하는 초고속 엔진, 아슈라프 하키미입니다. 세계 최정상급 스피드와 지치지 않는 왕성한 활동량, 날카로운 오버래핑 크로스와 결정적인 침투 득점력으로 경기의 판도를 흔드는 월드클래스 라이트백입니다.",
+        theme: {
+            primary: "#000a20",
+            secondary: "#4facfe",
+            glow: "#00f2fe"
+        },
+        stats: {
+            pac: 96,
+            sho: 80,
+            pas: 91,
+            dri: 93,
+            def: 90,
+            phy: 89
+        }
+    },
+    "sergio_ramos": {
+        id: "sergio_ramos",
+        name: "라모스",
+        rating: 94,
+        position: "CB",
+        nation: "Spain",
+        nationFlag: "https://flagcdn.com/w40/es.png",
+        club: "PARIS SAINT-GERMAIN",
+        image: "player2/라모스.webp",
+        rarity: "worldclass",
+        description: "스페인과 유럽 무대를 호령한 투지의 상징이자 파리 생제르맹(PSG)을 빛낸 수비 사령관, 세르히오 라모스입니다. 압도적인 제공권과 강력한 대인 방어, 위기의 순간 승부를 가르는 클러치 헤더 득점력과 정교한 롱패스 빌드업을 갖춘 월드클래스 센터백입니다.",
+        theme: {
+            primary: "#000a20",
+            secondary: "#4facfe",
+            glow: "#00f2fe"
+        },
+        stats: {
+            pac: 84,
+            sho: 78,
+            pas: 86,
+            dri: 81,
+            def: 95,
+            phy: 95
+        }
     }
 };
 

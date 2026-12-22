@@ -27,6 +27,28 @@ graph TD
 - **`db.js`**: Firebase Firestore 기반 원격 저장 및 미지원 시 LocalStorage 기반의 가상 로컬 클라우드 전환 처리.
 - **`player/player_data.js`**: 전체 축구선수 카드 스펙(오버롤, 세부 능력치, 포지션 등)을 동적으로 로드.
 
+### ⭐ '누누 멘데스·마르퀴뇨스·하키미·라모스' 월드클래스 4명 등록 (OVR 94, PSG) 및 WebP·CSV·PWA 동기화 (2026-12-22)
+* **날짜·시간**: 2026-12-22 13:57 (KST)
+* **요청 요약**:
+  - `player2` 폴더에 추가된 4명의 선수(`누누 멘데스`, `마르퀴뇨스`, `하키미`, `라모스`)를 모두 월드클래스(`worldclass`) OVR `94`로 생성하고 이미지 WebP 최적화·CSV·PWA 캐시(`v509`) 동기화.
+* **수행 내용**:
+  1. **이미지 WebP 표준 최적화 및 원본 정리 (`player2/`)**:
+     - `누누 멘데스.webp`: `600x600` RGBA(`26,958 B`) -> `480x480` RGBA(`20,822 B`)
+     - `마르퀴뇨스.webp`: `600x600` RGBA(`31,444 B`) -> `480x480` RGBA(`25,212 B`)
+     - `하키미.webp`: `600x600` RGBA(`29,396 B`) -> `480x480` RGBA(`22,536 B`)
+     - `라모스.webp`: 투명 배경 `라모스.png`(`163x213` RGBA, `46,954 B`) -> `163x213` RGBA(`6,888 B`, **-85.3%**), 원본 `라모스.png`·`라모스.jpg` 삭제
+  2. **카드 DB 등록 및 CSV 동기화 (`player_data.js`, `선수데이터.csv`)**:
+     - `nuno_mendes`: `누누 멘데스`, `LB`, `Portugal`, `PARIS SAINT-GERMAIN`, `PAC 95, SHO 74, PAS 90, DRI 92, DEF 93, PHY 90`
+     - `marquinhos`: `마르퀴뇨스`, `CB`, `Brazil`, `PARIS SAINT-GERMAIN`, `PAC 86, SHO 68, PAS 87, DRI 83, DEF 95, PHY 93`
+     - `achraf_hakimi`: `하키미`, `RB`, `Morocco`, `PARIS SAINT-GERMAIN`, `PAC 96, SHO 80, PAS 91, DRI 93, DEF 90, PHY 89`
+     - `sergio_ramos`: `라모스`, `CB`, `Spain`, `PARIS SAINT-GERMAIN`, `PAC 84, SHO 78, PAS 86, DRI 81, DEF 95, PHY 95`
+     - `convert_js_to_csv.py` 실행으로 `선수데이터.csv` 129명(130행) 동기화.
+  3. **PWA 캐시·버전 동기화 (`index.html`, `sw.js`, `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`)**:
+     - `player_data.js?v=2.20`, `js/offline_sync.js?v=1.7`, `CACHE_NAME = 'fc-star-v509'`, `version.json`·`APP_VERSION` `v509` 동기화 (`IMAGE_CACHE_NAME` 유지).
+* **변경 파일**: `player2/누누 멘데스.webp`, `player2/마르퀴뇨스.webp`, `player2/하키미.webp`, `player2/라모스.webp`, `player_data.js`, `선수데이터.csv`, `index.html`, `sw.js`, `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**: 전체 129종 WebP 실재 검사 PASS(누락 0건), `node --check` 3종 PASS, Node 회귀 테스트 6종 ALL PASS, Python 단위 테스트 18/18 ALL PASS (`1.563s`), `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
+
 ### ⭐ '비티냐' 월드클래스 등급 선수 카드 등록 (OVR 94, CM, PARIS SAINT-GERMAIN) 및 WebP·CSV·PWA 동기화 (2026-12-09)
 * **날짜·시간**: 2026-12-09 15:05 (KST)
 * **요청 요약**:
