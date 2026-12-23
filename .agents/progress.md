@@ -1,4 +1,17 @@
 ## 현재 작업
+- 목표: 신규 슈퍼(super) 등급 선수 'S라민야말' (`super_lamine_yamal`, OVR 95, RW, Spain/SPAIN) 등록·수정, 기존 `lamine_yamal` 동일 선수 통합 연결, 이미지 WebP 최적화 및 CSV·PWA 캐시(`v510`) 동기화
+- 상태: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
+- 주요 변경 및 검증 결과:
+  1. `player2/S라민야말.webp`: `S라민야말.png`(`384x375` RGBA, `198,453 B`) -> `384x375` RGBA(`28,418 B`, **-85.7%**) WebP 표준 최적화 및 원본 PNG 정리, 화질·투명 배경 확인 완료.
+  2. `player_data.js`: `super_lamine_yamal` (`S라민야말`, `super`, OVR `95`, `RW`, `Spain`, `SPAIN`, `PAC 96, SHO 94, PAS 95, DRI 97, DEF 46, PHY 78`) 등록 및 기존 `lamine_yamal`·`super_lamine_yamal`에 동일 선수 통합 키(`playerKey: "lamine_yamal"`, `recordName: "라민 야말"`) 부여 (총 130명).
+  3. `tests/canonical_player_identity.test.cjs`: `lamine_yamal` / `super_lamine_yamal` 통합 그룹 및 카드명 검증 추가.
+  4. `선수데이터.csv`: `convert_js_to_csv.py` 실행으로 130명(131행) 동기화 완료.
+  5. `index.html`, `sw.js`, `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`: `player_data.js?v=2.21`, `js/offline_sync.js?v=1.9`, `v510` 버전 및 `difficulty_config.json` 최신 `updatedAt`(`2026-12-23T14:29:30+09:00`, 커밋 `d960c89`) 동기화 (`IMAGE_CACHE_NAME`/`EXTERNAL_CACHE_NAME` 유지).
+  6. **업데이트 확인 결과 인라인 표시 (`index.html`, `js/offline_sync.js`)**: `#btnCheckAppUpdate` 및 `#offlineUpdateStatusText` 영역을 추가하고 `setUpdateCheckStatus()` / `renderUpdateCheckStatus()`로 확인 중·최신 버전·새 버전 준비·난이도 반영·`file://`/오프라인/오류 응답을 버튼 바로 아래에 표시.
+  7. 검증: 전체 130종 WebP 실재 검사 PASS(누락 0), `node --check` 3종 PASS, Node 회귀 테스트 6종 ALL PASS, Python 단위 테스트 18/18 ALL PASS (`1.235s`), `git diff --check` 결함 0건.
+- 다음 단계: 완료 보고 (사용자 확인 및 깃 커밋·푸시 대기)
+
+## 이전 작업
 - 목표: 신규 월드클래스 선수 4명(`누누 멘데스`, `마르퀴뇨스`, `하키미`, `라모스` — 전원 OVR 94, PARIS SAINT-GERMAIN) 등록, WebP 최적화 및 CSV·PWA 캐시(`v509`) 동기화
 - 상태: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
 - 주요 변경 및 검증 결과:

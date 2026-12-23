@@ -2,7 +2,7 @@
 (function (global) {
     'use strict';
 
-    const APP_VERSION = 'v509';
+    const APP_VERSION = 'v510';
     const KEY_UNSYNCED = 'fc_star_unsynced_changes';
     const KEY_LAST_BACKUP_AT = 'fc_star_last_cloud_backup_at';
     const KEY_LAST_WIFI_SYNC_DATE = 'fc_star_last_wifi_auto_sync_date';
@@ -17,7 +17,41 @@
     let precacheCellularResetTimer = null;
     let pendingAppUpdate = false;
     let remoteAvailableVersion = '';
+    let lastUpdateCheckStatus = null; // { tone: 'info' | 'ok' | 'warn' | 'error', message: string }
     let networkListenersBound = false;
+
+    function setUpdateCheckStatus(tone, message) {
+        if (!message) {
+            lastUpdateCheckStatus = null;
+        } else {
+            lastUpdateCheckStatus = { tone: tone || 'info', message };
+        }
+        renderUpdateCheckStatus();
+    }
+
+    function renderUpdateCheckStatus() {
+        const statusEl = document.getElementById('offlineUpdateStatusText');
+        const checkBtn = document.getElementById('btnCheckAppUpdate');
+        if (checkBtn) {
+            checkBtn.disabled = isUpdateCheckRunning;
+        }
+        if (!statusEl) return;
+        if (!lastUpdateCheckStatus || !lastUpdateCheckStatus.message) {
+            statusEl.style.display = 'none';
+            statusEl.textContent = '';
+            return;
+        }
+        statusEl.style.display = 'block';
+        statusEl.textContent = lastUpdateCheckStatus.message;
+        const toneColorMap = {
+            ok: '#4ade80',
+            update: '#fde047',
+            warn: '#fbbf24',
+            error: '#fca5a5',
+            info: '#7dd3fc'
+        };
+        statusEl.style.color = toneColorMap[lastUpdateCheckStatus.tone] || '#94a3b8';
+    }
 
     function safeToast(msg) {
         if (typeof showToast === 'function') {
@@ -385,19 +419,24 @@
     async function checkAppUpdate(manual = true) {
         if (isUpdateCheckRunning) return false;
         if (global.location && global.location.protocol === 'file:') {
+            const msg = '로컬 파일(file://) 환경에서는 업데이트 확인이 지원되지 않습니다. 웹 주소(HTTPS/localhost)에서 이용해 주세요.';
+            setUpdateCheckStatus('warn', `⚠️ ${msg}`);
             if (manual) {
-                safeToast('로컬 파일(file://) 환경에서는 업데이트 확인이 지원되지 않습니다. 웹 주소(HTTPS/localhost)에서 이용해 주세요.');
+                safeToast(msg);
             }
             return false;
         }
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            const msg = '오프라인 상태입니다. Wi-Fi 연결 후 다시 시도해 주세요.';
+            setUpdateCheckStatus('warn', `📴 ${msg}`);
             if (manual) {
-                safeToast('오프라인 상태입니다. Wi-Fi 연결 후 다시 시도해 주세요.');
+                safeToast(msg);
             }
             return false;
         }
 
         isUpdateCheckRunning = true;
+        setUpdateCheckStatus('info', '🔄 업데이트 확인 중...');
         updateOfflineSyncUI();
 
         try {
@@ -448,21 +487,33 @@
             }
 
             if (appUpdated) {
-                safeToast(`✨ 새 버전(${remoteAvailableVersion})이 준비되었습니다. 계정 메뉴에서 적용해 주세요.`);
+                const msg = `✨ 새 버전(${remoteAvailableVersion})이 준비되었습니다. 아래 버튼으로 적용해 주세요.`;
+                setUpdateCheckStatus('update', msg);
+                safeToast(msg);
             } else if (diffUpdated) {
-                safeToast('⚙️ 최신 난이도 설정이 반영되었습니다.');
+                const msg = '⚙️ 최신 난이도 설정이 반영되었습니다.';
+                setUpdateCheckStatus('ok', msg);
+                safeToast(msg);
             } else if (!versionFetchOk) {
+                const msg = '업데이트 서버 확인에 실패했습니다. 네트워크 연결을 확인해 주세요.';
+                setUpdateCheckStatus('error', `⚠️ ${msg}`);
                 if (manual) {
-                    safeToast('업데이트 서버 확인에 실패했습니다. 네트워크 연결을 확인해 주세요.');
+                    safeToast(msg);
                 }
-            } else if (manual) {
-                safeToast(`✅ 현재 최신 버전(${APP_VERSION})입니다.`);
+            } else {
+                const msg = `✅ 현재 최신 버전(${APP_VERSION})입니다.`;
+                setUpdateCheckStatus('ok', msg);
+                if (manual) {
+                    safeToast(msg);
+                }
             }
 
             return appUpdated || diffUpdated;
         } catch (err) {
+            const msg = '업데이트 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+            setUpdateCheckStatus('error', `⚠️ ${msg}`);
             if (manual) {
-                safeToast('업데이트 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+                safeToast(msg);
             }
             return false;
         } finally {
@@ -863,6 +914,9 @@
                 ? '⚠️ 모바일 데이터 주의! 한 번 더 누르면 시작'
                 : '📦 전체 이미지 미리 저장 (Wi-Fi 권장)';
         }
+
+        // 업데이트 확인 결과 문구 유지 갱신
+        renderUpdateCheckStatus();
 
         // 저장된 계정 빠른 전환 리스트 최신화
         renderSavedAccountsUI();

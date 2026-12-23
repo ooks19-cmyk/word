@@ -1821,6 +1821,8 @@ const CARDS_DATABASE = {
     "lamine_yamal": {
         id: "lamine_yamal",
         name: "라민 야말",
+        playerKey: "lamine_yamal",
+        recordName: "라민 야말",
         rating: 89,
         position: "RW",
         nation: "Spain",
@@ -3304,6 +3306,33 @@ const CARDS_DATABASE = {
             dri: 81,
             def: 95,
             phy: 95
+        }
+    },
+    "super_lamine_yamal": {
+        id: "super_lamine_yamal",
+        name: "S라민야말",
+        playerKey: "lamine_yamal",
+        recordName: "라민 야말",
+        rating: 95,
+        position: "RW",
+        nation: "Spain",
+        nationFlag: "https://flagcdn.com/w40/es.png",
+        club: "SPAIN",
+        image: "player2/S라민야말.webp",
+        rarity: "super",
+        description: "스페인과 세계 무대의 정점에 우뚝 선 궁극의 천재 크랙, 슈퍼 라민 야말(S라민야말)입니다. 수비수들을 농락하는 신기의 왼발 드리블과 번개 같은 측면 돌파, 환상적인 감아차기 슈팅과 천재적인 킬패스로 빅매치의 승부를 지배하는 차세대 월드 넘버원 슈퍼스타입니다.",
+        theme: {
+            primary: "#14002e",
+            secondary: "#ff007f",
+            glow: "#00f2fe"
+        },
+        stats: {
+            pac: 96,
+            sho: 94,
+            pas: 95,
+            dri: 97,
+            def: 46,
+            phy: 78
         }
     }
 };

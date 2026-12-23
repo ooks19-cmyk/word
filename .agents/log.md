@@ -27,6 +27,35 @@ graph TD
 - **`db.js`**: Firebase Firestore 기반 원격 저장 및 미지원 시 LocalStorage 기반의 가상 로컬 클라우드 전환 처리.
 - **`player/player_data.js`**: 전체 축구선수 카드 스펙(오버롤, 세부 능력치, 포지션 등)을 동적으로 로드.
 
+### 🔎 계정 화면 [업데이트 확인] 응답 결과 버튼 아래 인라인 표시 추가 (2026-12-23)
+* **날짜·시간**: 2026-12-23 14:32 (KST)
+* **요청 요약**:
+  - 계정 화면에서 **[업데이트 확인]** 버튼 클릭 시 응답 결과(최신 버전, 새 버전 준비, 난이도 반영, 확인 실패 등)를 버튼 바로 아래에 표시.
+* **수행 내용**:
+  1. `index.html`: `#btnCheckAppUpdate` ID 부여 및 `.offline-sync-grid` 바로 아래 `#offlineUpdateStatusText` (`aria-live="polite"`) 인라인 상태 영역 추가 (`js/offline_sync.js?v=1.9`).
+  2. `js/offline_sync.js`: `lastUpdateCheckStatus`, `setUpdateCheckStatus()`, `renderUpdateCheckStatus()` 추가 및 `checkAppUpdate()`의 모든 분기(`확인 중...`, `✅ 현재 최신 버전(v510)입니다.`, `✨ 새 버전(...)`, `⚙️ 최신 난이도 설정 반영`, `file://`/오프라인/오류)를 버튼 아래에 색상별(`textContent`/`style.color`)로 표시하고 확인 중 중복 클릭 방지(`disabled`).
+  3. `tests/test_offline_mode.py`: `#btnCheckAppUpdate`, `#offlineUpdateStatusText`, `setUpdateCheckStatus`, `js/offline_sync.js?v=1.9` 검증 추가.
+* **변경 파일**: `index.html`, `js/offline_sync.js`, `tests/test_offline_mode.py`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**: `node --check js/offline_sync.js` PASS, `python -m unittest discover -s tests -p "test_*.py" -v` 18/18 ALL PASS (`1.235s`), `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
+
+### ⭐ 'S라민야말' 슈퍼 등급 선수 카드 등록 (OVR 95, RW, SPAIN) 및 통합 키·WebP·CSV·PWA 동기화 (2026-12-23)
+* **날짜·시간**: 2026-12-23 14:31 (KST)
+* **요청 요약**:
+  - `player2/S라민야말.png` 기반 신규 슈퍼(`super`) 등급 선수 카드 'S라민야말' (`super_lamine_yamal`) 등록 후 OVR `94` → `95` 상향 및 동일 선수 통합 연결, WebP 최적화·CSV·PWA 캐시(`v510`) 동기화.
+* **수행 내용**:
+  1. **이미지 WebP 표준 최적화 및 원본 정리 (`player2/S라민야말.webp`)**:
+     - `S라민야말.png`(`384x375` RGBA, `198,453 B`) -> `384x375` RGBA(`28,418 B`, **-85.7%**) WebP(`quality=82, method=6`) 저장 및 원본 PNG 삭제, 투명 배경·화질 확인 완료.
+  2. **카드 DB 등록 및 동일 선수 통합 키 연결 (`player_data.js`, `tests/canonical_player_identity.test.cjs`, `선수데이터.csv`)**:
+     - `super_lamine_yamal`: `S라민야말`, `super`, OVR `95`, `RW`, `Spain`, `SPAIN`, `player2/S라민야말.webp`, `PAC 96, SHO 94, PAS 95, DRI 97, DEF 46, PHY 78` 등록.
+     - 기존 `lamine_yamal`·신규 `super_lamine_yamal`에 `playerKey: "lamine_yamal"`, `recordName: "라민 야말"` 부여 및 통합 그룹 테스트 추가.
+     - `convert_js_to_csv.py` 실행으로 `선수데이터.csv` 130명(131행) 동기화.
+  3. **PWA 캐시·버전 동기화 (`index.html`, `sw.js`, `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`)**:
+     - `player_data.js?v=2.21`, `js/offline_sync.js?v=1.8`, `CACHE_NAME = 'fc-star-v510'`, `version.json`·`APP_VERSION` `v510` 및 최신 `difficultyUpdatedAt`(`2026-12-23T14:29:30+09:00`, 커밋 `d960c89`) 동기화 (`IMAGE_CACHE_NAME` 유지).
+* **변경 파일**: `player2/S라민야말.webp`, `player_data.js`, `선수데이터.csv`, `index.html`, `sw.js`, `version.json`, `js/offline_sync.js`, `tests/canonical_player_identity.test.cjs`, `tests/test_offline_mode.py`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**: 전체 130종 WebP 실재 검사 PASS(누락 0건), `node --check` 3종 PASS, Node 회귀 테스트 6종 ALL PASS, Python 단위 테스트 18/18 ALL PASS (`1.167s`), `git diff --check` 결함 0건.
+* **최종 상태**: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
+
 ### ⭐ '누누 멘데스·마르퀴뇨스·하키미·라모스' 월드클래스 4명 등록 (OVR 94, PSG) 및 WebP·CSV·PWA 동기화 (2026-12-22)
 * **날짜·시간**: 2026-12-22 13:57 (KST)
 * **요청 요약**:

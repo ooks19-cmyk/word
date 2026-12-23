@@ -16,7 +16,7 @@ class TestOfflineFirstHybridMode(unittest.TestCase):
         offline_js = (ROOT / "js" / "offline_sync.js").read_text(encoding="utf-8")
 
         app_ver = version_data.get("appVersion")
-        self.assertEqual(app_ver, "v509")
+        self.assertEqual(app_ver, "v510")
         self.assertEqual(version_data.get("difficultyUpdatedAt"), diff_data.get("updatedAt"))
         self.assertIn(f"const CACHE_NAME = 'fc-star-{app_ver}';", sw_js)
         self.assertIn(f"const APP_VERSION = '{app_ver}';", offline_js)
@@ -114,6 +114,8 @@ class TestOfflineFirstHybridMode(unittest.TestCase):
             "btnPrecacheImages",
             "offlinePrecacheStatus",
             "btnApplyAppUpdate",
+            "btnCheckAppUpdate",
+            "offlineUpdateStatusText",
             "offlineAutoDeviceCheckbox",
             "offlineSavedAccountList",
             "offlineLoggedOutAccountsBox",
@@ -128,7 +130,7 @@ class TestOfflineFirstHybridMode(unittest.TestCase):
         for legacy_id in ["headerDataSaverBadge", "dataSaverCheckbox", "dataSaverStatusDesc", "data-saver-card"]:
             self.assertNotIn(legacy_id, index_html)
 
-        self.assertIn('src="js/offline_sync.js?v=1.7"', index_html)
+        self.assertIn('src="js/offline_sync.js?v=1.9"', index_html)
         self.assertLess(
             index_html.index('src="js/auth.js'),
             index_html.index('src="js/offline_sync.js'),
@@ -161,6 +163,8 @@ class TestOfflineFirstHybridMode(unittest.TestCase):
         self.assertIn("protocol === 'file:'", offline_js)
         self.assertIn("versionFetchOk", offline_js)
         self.assertIn("updateViaCache: 'none'", offline_js)
+        self.assertIn("setUpdateCheckStatus", offline_js)
+        self.assertIn("offlineUpdateStatusText", offline_js)
 
         self.assertIn("fc_star_last_synced_updated_at_${normalizedId}", db_js)
         self.assertIn("fc_star_last_synced_updated_at_${uid}", auth_js)
