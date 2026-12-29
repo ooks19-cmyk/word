@@ -1169,6 +1169,9 @@ function recordPvpStatsAndSave(result, opponentId = "") {
     }
     
     // 통산 전적 반영
+    if (typeof ActivityLogger !== 'undefined' && ActivityLogger) {
+        ActivityLogger.recordMatchPlayed('pvp', result === 'w' ? 'win' : (result === 'l' ? 'loss' : 'draw'));
+    }
     if (result === 'w') {
         userPvpStats.w += 1;
     } else if (result === 'd') {

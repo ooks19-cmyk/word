@@ -1700,6 +1700,10 @@ function finalizeCupMatch(score1, score2, playerMatch, pkScore1 = undefined, pkS
     const isPlayerWinner = (playerMatch.winner === 'team1' && playerMatch.team1.id === playerTeamId) ||
                           (playerMatch.winner === 'team2' && playerMatch.team2.id === playerTeamId);
 
+    if (typeof ActivityLogger !== 'undefined' && ActivityLogger) {
+        ActivityLogger.recordMatchPlayed('cup', isPlayerWinner ? 'win' : 'loss');
+    }
+
     const btn = document.getElementById('btnStartCupMatch');
     const commBox = document.getElementById('cupCommentaryScroll');
     const addCommentary = (min, text, type = 'normal') => {

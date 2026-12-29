@@ -3207,6 +3207,9 @@ function renderCareerStatsSub(subTabId) {
 
 // 전북 현대의 리그 경기 연승 기록 업데이트 헬퍼
 function updateLeagueWinStreak(isWin, isDraw) {
+    if (typeof ActivityLogger !== 'undefined' && ActivityLogger) {
+        ActivityLogger.recordMatchPlayed('league', isWin ? 'win' : (isDraw ? 'draw' : 'loss'));
+    }
     if (isWin) {
         currentWinStreak++;
         if (currentWinStreak > maxWinStreak) {

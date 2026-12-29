@@ -7,10 +7,12 @@ const appSource = fs.readFileSync('app.js', 'utf8');
 const htmlSource = fs.readFileSync('index.html', 'utf8');
 const swSource = fs.readFileSync('sw.js', 'utf8');
 
-console.log('=== [1] 요일별 퀴즈 모드 분기 검증 (목·금: 객관식, 타 요일: 주관식) ===');
-// isMultipleChoice 변수가 isReviewDay() 분기로 선언되어 있는지 검증
-const mcMatch = quizSource.match(/const\s+isMultipleChoice\s*=\s*(?:typeof\s+isReviewDay\s*===\s*'function'\s*\?\s*)?isReviewDay\(\)(?:\s*:\s*false)?\s*;/);
-assert.ok(mcMatch, 'isMultipleChoice 변수가 isReviewDay()에 의해 동적으로 결정되어야 합니다.');
+console.log('=== [1] 요일별·진입 게이트 퀴즈 모드 분기 검증 (게임 시작 퀴즈·목·금: 객관식, 타 요일 일반 퀴즈: 주관식) ===');
+// isMultipleChoice 변수가 게임 시작 퀴즈(isAppEntryQuizPending) 또는 복습일(isReviewDay) 분기로 선언되어 있는지 검증
+const hasEntryCheck = /const\s+isEntryGateQuiz\s*=\s*typeof\s+isAppEntryQuizPending\s*===\s*'function'\s*\?\s*isAppEntryQuizPending\(\)\s*:\s*false\s*;/.test(quizSource);
+const hasReviewCheck = /const\s+isReview\s*=\s*typeof\s+isReviewDay\s*===\s*'function'\s*\?\s*isReviewDay\(\)\s*:\s*false\s*;/.test(quizSource);
+const hasMcExpr = /const\s+isMultipleChoice\s*=\s*isEntryGateQuiz\s*\|\|\s*isReview\s*;/.test(quizSource);
+assert.ok(hasEntryCheck && hasReviewCheck && hasMcExpr, 'isMultipleChoice 변수가 게임 시작 퀴즈 또는 isReviewDay()에 의해 동적으로 결정되어야 합니다.');
 
 // isReviewDay 함수 검증
 const evalReviewCode = quizSource.substring(

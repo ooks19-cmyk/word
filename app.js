@@ -1,9 +1,160 @@
 // app.js - FC STAR CARD Entry Point (진입점)
 
-// Tab Switching
-let currentAppActiveTab = 'market';
+// Tab Switching & App Entry Quiz Gate
+let currentAppActiveTab = '';
 
-function switchTab(tabName) {
+const APP_ENTRY_QUIZ_PASSED_KEY = 'fc_star_app_entry_quiz_passed';
+const APP_ENTRY_LEAVE_TIME_KEY = 'fc_star_app_entry_leave_time';
+const APP_ENTRY_LAST_ALIVE_KEY = 'fc_star_app_entry_last_alive';
+const APP_ENTRY_LAST_TAB_KEY = 'fc_star_last_active_tab';
+const APP_ENTRY_SKIP_WINDOW_MS = 60 * 1000; // 1분(60초) 이내 재접속 시 퀴즈 스킵 가능
+
+let isAppEntryQuizPassed = false;
+let lastAppEntryLeaveTimestamp = 0;
+let lastAppEntryAliveTimestamp = 0;
+let appEntryHeartbeatTimer = null;
+
+function loadAppEntryAuthState() {
+    try {
+        const savedPassed = localStorage.getItem(APP_ENTRY_QUIZ_PASSED_KEY);
+        isAppEntryQuizPassed = (savedPassed === 'true');
+
+        const savedLeaveTime = localStorage.getItem(APP_ENTRY_LEAVE_TIME_KEY);
+        lastAppEntryLeaveTimestamp = savedLeaveTime ? (parseInt(savedLeaveTime, 10) || 0) : 0;
+
+        const savedAliveTime = localStorage.getItem(APP_ENTRY_LAST_ALIVE_KEY);
+        lastAppEntryAliveTimestamp = savedAliveTime ? (parseInt(savedAliveTime, 10) || 0) : 0;
+    } catch (e) {
+        console.warn("게임 시작 퀴즈 인증 상태 복원 실패:", e);
+    }
+}
+loadAppEntryAuthState();
+
+function grantAppEntryAccess(nowTs = Date.now()) {
+    isAppEntryQuizPassed = true;
+    lastAppEntryLeaveTimestamp = 0;
+    lastAppEntryAliveTimestamp = nowTs;
+    try {
+        localStorage.setItem(APP_ENTRY_QUIZ_PASSED_KEY, 'true');
+        localStorage.setItem(APP_ENTRY_LEAVE_TIME_KEY, '0');
+        localStorage.setItem(APP_ENTRY_LAST_ALIVE_KEY, String(nowTs));
+    } catch (e) {}
+    console.log("[게임 시작 인증 완료] 퀴즈 1세트 완료로 게임 진입 권한이 부여되었습니다.");
+}
+
+function markAppEntryActive(nowTs = Date.now()) {
+    if (!isAppEntryQuizPassed) return;
+    lastAppEntryLeaveTimestamp = 0;
+    lastAppEntryAliveTimestamp = nowTs;
+    try {
+        localStorage.setItem(APP_ENTRY_LEAVE_TIME_KEY, '0');
+        localStorage.setItem(APP_ENTRY_LAST_ALIVE_KEY, String(nowTs));
+    } catch (e) {}
+}
+
+function checkAppEntryAccess(nowTs = Date.now(), options = {}) {
+    const useLastAliveFallback = Boolean(options && options.useLastAliveFallback);
+    loadAppEntryAuthState();
+    if (!isAppEntryQuizPassed) return false;
+
+    const refTs = lastAppEntryLeaveTimestamp > 0
+        ? lastAppEntryLeaveTimestamp
+        : (useLastAliveFallback ? lastAppEntryAliveTimestamp : 0);
+
+    if (refTs > 0) {
+        const elapsedMs = nowTs - refTs;
+        if (elapsedMs >= APP_ENTRY_SKIP_WINDOW_MS) {
+            isAppEntryQuizPassed = false;
+            lastAppEntryLeaveTimestamp = 0;
+            lastAppEntryAliveTimestamp = 0;
+            try {
+                localStorage.setItem(APP_ENTRY_QUIZ_PASSED_KEY, 'false');
+                localStorage.setItem(APP_ENTRY_LEAVE_TIME_KEY, '0');
+                localStorage.setItem(APP_ENTRY_LAST_ALIVE_KEY, '0');
+            } catch (e) {}
+            console.log(`[게임 시작 인증 만료] 이탈 후 ${Math.round(elapsedMs / 1000)}초 경과하여 인증이 만료되었습니다.`);
+            return false;
+        }
+    }
+    return true;
+}
+
+function isAppEntryQuizPending() {
+    return !checkAppEntryAccess();
+}
+
+function handleAppEntryLeave(nowTs = Date.now()) {
+    loadAppEntryAuthState();
+    if (isAppEntryQuizPassed) {
+        lastAppEntryLeaveTimestamp = nowTs;
+        lastAppEntryAliveTimestamp = nowTs;
+        try {
+            localStorage.setItem(APP_ENTRY_LEAVE_TIME_KEY, String(nowTs));
+            localStorage.setItem(APP_ENTRY_LAST_ALIVE_KEY, String(nowTs));
+        } catch (e) {}
+        console.log(`[게임 이탈 기록] ${new Date(nowTs).toLocaleTimeString()} (1분 내 재접속 시 퀴즈 스킵 가능)`);
+    } else {
+        lastAppEntryLeaveTimestamp = 0;
+        lastAppEntryAliveTimestamp = 0;
+        try {
+            localStorage.setItem(APP_ENTRY_LEAVE_TIME_KEY, '0');
+            localStorage.setItem(APP_ENTRY_LAST_ALIVE_KEY, '0');
+        } catch (e) {}
+    }
+}
+
+const APP_ENTRY_GATE_TOAST_MESSAGE = '단어퀴즈를 풀어야 게임 진행이 가능합니다.';
+const APP_ENTRY_GATE_TOAST_DURATION_MS = 3000;
+
+function handleAppEntryResume(nowTs = Date.now()) {
+    if (checkAppEntryAccess(nowTs, { useLastAliveFallback: false })) {
+        markAppEntryActive(nowTs);
+        return true;
+    }
+    if (currentAppActiveTab !== 'quiz') {
+        if (typeof showToast === 'function') {
+            showToast(APP_ENTRY_GATE_TOAST_MESSAGE, APP_ENTRY_GATE_TOAST_DURATION_MS);
+        }
+        switchTab('quiz', { suppressQuizSetToast: true });
+    }
+    return false;
+}
+
+function initAppEntryGate(nowTs = Date.now()) {
+    if (!checkAppEntryAccess(nowTs, { useLastAliveFallback: true })) {
+        console.log("[게임 시작 가드] 최초 접속 또는 1분 초과 재접속 -> 단어퀴즈 탭으로 시작");
+        if (typeof showToast === 'function') {
+            showToast(APP_ENTRY_GATE_TOAST_MESSAGE, APP_ENTRY_GATE_TOAST_DURATION_MS);
+        }
+        switchTab('quiz', { suppressQuizSetToast: true });
+        return false;
+    }
+
+    // 1분 이내 재접속: 퀴즈 스킵 가능
+    markAppEntryActive(nowTs);
+    let savedTab = '';
+    try {
+        savedTab = localStorage.getItem(APP_ENTRY_LAST_TAB_KEY) || '';
+    } catch (e) {}
+
+    const allowedDirectTabs = ['deck', 'squad', 'match', 'fame', 'quiz'];
+    const canEnterMarket = (typeof checkMarketAccess === 'function') ? checkMarketAccess() : false;
+
+    let targetTab = 'deck';
+    if (allowedDirectTabs.includes(savedTab)) {
+        targetTab = savedTab;
+    } else if (savedTab === 'market' && canEnterMarket) {
+        targetTab = 'market';
+    } else if (!savedTab && canEnterMarket) {
+        targetTab = 'market';
+    }
+
+    console.log(`[게임 시작 가드] 1분 내 재접속 확인 -> 퀴즈 스킵 (${targetTab} 탭 진입)`);
+    switchTab(targetTab);
+    return true;
+}
+
+function switchTab(tabName, options = {}) {
     if (tabName === 'pack') tabName = 'market';
 
     if (tabName === 'friend') {
@@ -13,14 +164,32 @@ function switchTab(tabName) {
         return;
     }
 
+    let suppressQuizSetToast = Boolean(options && options.suppressQuizSetToast);
+
+    // 게임 시작 진입 퀴즈 가드: 미인증 또는 1분 초과 재접속 시 토스트 안내 후 단어 퀴즈 탭으로 고정
+    if (tabName !== 'quiz') {
+        if (typeof checkAppEntryAccess === 'function' && !checkAppEntryAccess()) {
+            console.log("[게임 시작 가드] 진입 퀴즈 미완료 또는 1분 경과 -> 단어퀴즈 탭 유지");
+            if (typeof showToast === 'function') {
+                showToast(APP_ENTRY_GATE_TOAST_MESSAGE, APP_ENTRY_GATE_TOAST_DURATION_MS);
+            }
+            if (currentAppActiveTab === 'quiz') {
+                return;
+            }
+            tabName = 'quiz';
+            suppressQuizSetToast = true;
+        }
+    }
+
     // 이적시장 탭 접근 가드: 미인증 또는 1분 경과 시 단어 퀴즈 탭으로 강제 이동
     if (tabName === 'market') {
         if (typeof checkMarketAccess === 'function' && !checkMarketAccess()) {
             console.log("[이적시장 가드] 인증 미완료 또는 1분 경과 -> 단어퀴즈 탭으로 전환");
             if (typeof showToast === 'function') {
-                showToast("📝 이적시장에 입장하려면 단어 퀴즈 1세트(5문제)를 완료해야 합니다.");
+                showToast("📝 이적시장에 입장하려면 단어 퀴즈 1세트(5문제)를 완료해야 합니다.", 3000);
             }
             tabName = 'quiz';
+            suppressQuizSetToast = true;
         }
     }
 
@@ -31,6 +200,9 @@ function switchTab(tabName) {
         }
     }
     currentAppActiveTab = tabName;
+    try {
+        localStorage.setItem(APP_ENTRY_LAST_TAB_KEY, tabName);
+    } catch (e) {}
 
     const tabs = {
         'market': {
@@ -86,7 +258,9 @@ function switchTab(tabName) {
     } else if (tabName === 'match') {
         switchMatchSubTab('league');
     } else if (tabName === 'quiz') {
-        if (typeof quizQueue === 'undefined' || !quizQueue || quizQueue.length === 0) {
+        const needsFreshGateQuiz = (typeof checkAppEntryAccess === 'function' && !checkAppEntryAccess()) ||
+            (typeof checkMarketAccess === 'function' && !checkMarketAccess());
+        if (typeof quizQueue === 'undefined' || !quizQueue || quizQueue.length === 0 || (quizSolvedCount >= 5 && needsFreshGateQuiz)) {
             initQuizRound();
         } else {
             const completeOverlay = document.getElementById('quizCompleteOverlay');
@@ -98,7 +272,7 @@ function switchTab(tabName) {
             }
         }
         renderUserLevel();
-        if (typeof showQuizSetToast === 'function') {
+        if (!suppressQuizSetToast && typeof showQuizSetToast === 'function') {
             showQuizSetToast();
         }
     } else if (tabName === 'fame') {
@@ -236,7 +410,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (typeof initCup === 'function') initCup(); // Initialize KFA Cup State
     if (typeof initAcl === 'function') initAcl(); // Initialize ACL State
     renderUserPoints();     // Sync user gacha points on load
-    if (typeof initMarketTab === 'function') initMarketTab(); // Initialize Transfer Market Gateway
     // CARDS_DATABASE 포지션 유효성 검사 (ST, LW, RW, CM, CB, LB, RB, GK)
     try {
         const VALID_POSITIONS = ['ST', 'LW', 'RW', 'CM', 'CB', 'LB', 'RB', 'GK', 'CAM', 'AM'];
@@ -277,14 +450,25 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 
-    // 화면 이탈(백그라운드/다른 창 전환) 시 이적시장 타이머 연동
+    // 화면 이탈(백그라운드/다른 창 전환) 및 복귀 시 게임 시작 / 이적시장 1분 타이머 연동
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden && currentAppActiveTab === 'market') {
-            if (typeof handleMarketTabLeave === 'function') {
+        if (document.hidden) {
+            handleAppEntryLeave();
+            if (currentAppActiveTab === 'market' && typeof handleMarketTabLeave === 'function') {
                 handleMarketTabLeave();
             }
+        } else {
+            handleAppEntryResume();
         }
     });
+
+    // 강제 종료(스와이프 종료 등) 대비 10초 주기 생존 하트비트 기록
+    if (appEntryHeartbeatTimer) clearInterval(appEntryHeartbeatTimer);
+    appEntryHeartbeatTimer = setInterval(() => {
+        if (!document.hidden && isAppEntryQuizPassed) {
+            markAppEntryActive();
+        }
+    }, 10000);
     
     // Bind Enter key to Auth Input
     const authPwInput = document.getElementById('authUserPasswordInput');
@@ -320,16 +504,25 @@ document.addEventListener('DOMContentLoaded', () => {
             openAuthModal(true);
         }, 200);
     }
+
+    // 게임 시작 퀴즈 게이트 초기화 (세션 복원 후 실행하여 복원된 계정 기준으로 진입 탭 결정)
+    initAppEntryGate();
     
     // 모바일 브라우저 뒤로가기 버튼 더블클릭 종료 연동
     initMobileBackButtonControl();
 
-    // 페이지를 닫거나 이탈할 때 최종 데이터 세이브
-    window.addEventListener('beforeunload', () => {
+    // 페이지를 닫거나 이탈할 때 이탈 시각 기록 및 최종 데이터 세이브
+    const onAppExit = () => {
+        handleAppEntryLeave();
+        if (currentAppActiveTab === 'market' && typeof handleMarketTabLeave === 'function') {
+            handleMarketTabLeave();
+        }
         if (typeof saveUserProgress === 'function') {
             saveUserProgress();
         }
-    });
+    };
+    window.addEventListener('pagehide', onAppExit);
+    window.addEventListener('beforeunload', onAppExit);
 });
 
 // 모바일 브라우저 뒤로가기 버튼 제어 (두 번 눌러 종료 & 모달 닫기)
@@ -370,6 +563,7 @@ function checkAndCloseActiveModal() {
         { id: 'formationModal', active: (el) => el.classList.contains('active'), close: () => { if (typeof closeFormationModal === 'function') closeFormationModal(); } },
         { id: 'squadNumberModal', active: (el) => el.classList.contains('active'), close: () => { if (typeof closeSquadNumberModal === 'function') closeSquadNumberModal(); } },
         { id: 'authModal', active: (el) => el.classList.contains('active'), close: () => { if (typeof closeAuthModal === 'function') closeAuthModal(); } },
+        { id: 'activityReportModal', active: (el) => el.classList.contains('active'), close: () => { if (typeof closeActivityReportModal === 'function') closeActivityReportModal(); } },
         { id: 'deckUpgradeModal', active: (el) => el.classList.contains('active') || el.style.display === 'flex', close: () => { if (typeof closeDeckUpgradeModal === 'function') closeDeckUpgradeModal(); } },
         { id: 'levelRewardModal', active: (el) => el.classList.contains('active'), close: () => { if (typeof closeLevelRewardModal === 'function') closeLevelRewardModal(); } },
         { id: 'friendlyMatchModal', active: (el) => el.style.display === 'flex' || el.classList.contains('active'), close: () => { if (typeof closeFriendlyMatchModal === 'function') closeFriendlyMatchModal(); } },

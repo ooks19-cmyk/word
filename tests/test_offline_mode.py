@@ -16,7 +16,7 @@ class TestOfflineFirstHybridMode(unittest.TestCase):
         offline_js = (ROOT / "js" / "offline_sync.js").read_text(encoding="utf-8")
 
         app_ver = version_data.get("appVersion")
-        self.assertEqual(app_ver, "v510")
+        self.assertEqual(app_ver, "v516")
         self.assertEqual(version_data.get("difficultyUpdatedAt"), diff_data.get("updatedAt"))
         self.assertIn(f"const CACHE_NAME = 'fc-star-{app_ver}';", sw_js)
         self.assertIn(f"const APP_VERSION = '{app_ver}';", offline_js)
@@ -122,15 +122,22 @@ class TestOfflineFirstHybridMode(unittest.TestCase):
             "offlineLoggedOutSavedAccountList",
             "btnCancelSwitchLogin",
             "switchAccountUnsyncedNotice",
+            "btnOpenActivityReport",
+            "activityReportModal",
+            "activityStatPlayTime",
+            "activityStatQuizCount",
+            "activityStatMatchCount",
+            "activityReportContent",
         ]
         for dom_id in required_ids:
             self.assertIn(f'id="{dom_id}"', index_html)
 
         # 구 데이터 절약 모드 UI 요소 완전 제거 확인
-        for legacy_id in ["headerDataSaverBadge", "dataSaverCheckbox", "dataSaverStatusDesc", "data-saver-card"]:
+        for legacy_id in ["headerDataSaverBadge", "dataSaverCheckbox", "dataSaverStatusDesc", "data-saver-card", "trafficReportModal"]:
             self.assertNotIn(legacy_id, index_html)
 
-        self.assertIn('src="js/offline_sync.js?v=1.9"', index_html)
+        self.assertIn('src="js/activity_logger.js?v=1.1"', index_html)
+        self.assertIn('src="js/offline_sync.js?v=2.4"', index_html)
         self.assertLess(
             index_html.index('src="js/auth.js'),
             index_html.index('src="js/offline_sync.js'),

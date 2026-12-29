@@ -1,4 +1,67 @@
 ## 현재 작업
+- 목표: 오늘 수정한 전체 코드(단어 추가, 일일 플레이·퀴즈 기록, 게임 시작 퀴즈 게이트·객관식 출제·3초 토스트) 정밀 점검 및 엣지 케이스 4건 보완 (`v516`)
+- 상태: 완료 (`main` 커밋·원격 `origin/main` 푸시)
+- 주요 변경 및 검증 결과:
+  1. `js/auth.js`: `refreshAllScreens()`에 `renderUserLevel()` 및 현재 `quiz` 탭 활성화 시 새 계정 퀴즈 상태(`quizQueue`, `quizSolvedCount`, 게이트 상태) 즉시 재렌더링 추가 (로그인·계정 전환 시 이전 계정 단어 화면 잔존 버그 예방).
+  2. `app.js`: `currentAppActiveTab` 초기값을 `'market'` → `''`로 수정하여 부팅 시 첫 `switchTab()`에서 `handleMarketTabLeave()`가 오발동해 이적시장 이탈 시각을 연장하던 엣지 케이스 차단. 또한 `checkAndCloseActiveModal()`에 `activityReportModal` 등록(모바일 뒤로가기 닫기 지원).
+  3. `js/activity_logger.js`: 1초 실시간 갱신 타이머가 `<pre id="activityReportContent">`를 매초 덮어쓰지 않고 상단 요약 카드 3종만 갱신하도록 분리(`updateFullText: false`)해 스크롤/텍스트 선택 방해 제거.
+  4. PWA 캐시·버전 동기화: `index.html`(`js/activity_logger.js?v=1.1`, `js/auth.js?v=2.95`, `js/offline_sync.js?v=2.4`, `app.js?v=4.12`), `sw.js`(`fc-star-v516`), `version.json`(`v516`), `js/offline_sync.js`(`v516`), `tests/test_offline_mode.py` 갱신.
+  5. 검증: 수정/관련 JS 15종 `node --check` PASS, Node 테스트 7종 ALL PASS, Python 테스트 18/18 ALL PASS (`1.297s`), `git diff --check` 통과.
+- 다음 단계: 완료 보고 (사용자 확인 및 Git 커밋·푸시 대기)
+
+## 이전 작업
+- 목표: 게임 시작 퀴즈 미완료 상태에서 다른 탭 선택 시 `"단어퀴즈를 풀어야 게임 진행이 가능합니다."` 토스트가 정확히 3초간 표시되고 덮어쓰이지 않도록 보완 (`v515`)
+- 상태: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
+- 주요 변경 및 검증 결과:
+  1. `js/utils.js`: `showToast(message, durationMs = 3000)`에 `toastHideTimer` 관리 추가(연속 호출 시 이전 타이머 `clearTimeout` 후 정확히 3초 유지).
+  2. `app.js`: 게임 시작 게이트 안내 문구를 `"단어퀴즈를 풀어야 게임 진행이 가능합니다."` (`3000ms`)로 통일. 미완료 상태에서 이미 `quiz` 탭일 때 다른 탭 클릭 시 토스트만 3초간 띄우고 즉시 반환(풀던 문제 리렌더링·TTS 재재생 방지), 퀴즈 탭 전환 시 `suppressQuizSetToast`로 게이트 토스트가 `showQuizSetToast()`에 덮어쓰이지 않도록 수정.
+  3. `quiz.js`: `showQuizSetToast()`에서도 `isAppEntryQuizPending()` 반영.
+  4. PWA 캐시·버전 동기화: `index.html`(`js/utils.js?v=1.4`, `quiz.js?v=1.14`, `app.js?v=4.11`, `js/offline_sync.js?v=2.3`), `sw.js`(`fc-star-v515`), `version.json`(`v515`), `js/offline_sync.js`(`v515`), `tests/app_entry_quiz_gate.test.cjs`·`tests/test_offline_mode.py` 갱신.
+  5. 검증: JS 5종 `node --check` PASS, Node 테스트 4종 ALL PASS, Python 테스트 18/18 ALL PASS (`1.185s`), `git diff --check` 통과.
+- 다음 단계: 완료 보고 (사용자 확인 및 Git 커밋·푸시 대기)
+
+## 이전 작업
+- 목표: 게임 시작 진입 퀴즈(1세트 5문제)는 요일과 무관하게 4지선다형 객관식으로 출제하고, 통과 후 일반 퀴즈는 기존 요일별 규칙 유지 (`v514`)
+- 상태: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
+- 주요 변경 및 검증 결과:
+  1. `app.js`: `isAppEntryQuizPending()` 헬퍼 추가 (`!checkAppEntryAccess()`).
+  2. `quiz.js`: `renderQuizCurrent()`에서 `isEntryGateQuiz || isReview` 조건으로 게임 시작 퀴즈 진행 중에는 평일에도 4지선다형 객관식으로 출제하고 안내 라벨을 `게임 시작 퀴즈! 다음 영어 단어의 올바른 뜻을 선택하세요`로 표시. 5문제 완료 후에는 일반 요일 규칙(목·금 객관식, 타 요일 주관식)으로 복귀.
+  3. PWA 캐시·버전 동기화: `index.html`(`app.js?v=4.10`, `quiz.js?v=1.13`, `js/offline_sync.js?v=2.2`), `sw.js`(`fc-star-v514`), `version.json`(`v514`), `js/offline_sync.js`(`v514`), `tests/test_offline_mode.py` 갱신 및 `tests/app_entry_quiz_gate.test.cjs`·`tests/quiz_subjective.test.cjs` 검증 추가.
+  4. 검증: `node --check` 4종 PASS, Node 회귀 테스트 4종 ALL PASS, Python 단위 테스트 18/18 ALL PASS (`1.221s`), `git diff --check` 통과.
+- 다음 단계: 완료 보고 (사용자 확인 및 Git 커밋·푸시 대기)
+
+## 이전 작업
+- 목표: 게임 시작(부팅/1분 초과 재접속) 시 이적시장 진입과 동일한 방식으로 영단어 퀴즈 1세트(5문제) 완료를 요구하고, 1분(60초) 이내 재접속 시에는 퀴즈 스킵 허용 (`v513`)
+- 상태: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
+- 주요 변경 및 검증 결과:
+  1. `app.js`: 게임 시작 진입 퀴즈 게이트(`grantAppEntryAccess`, `checkAppEntryAccess`, `handleAppEntryLeave`, `handleAppEntryResume`, `initAppEntryGate`) 구현. 미인증 또는 이탈 후 60초 이상 경과 시 `quiz` 탭 강제 진입 및 타 탭 이동 차단, 완료된 이전 라운드(`quizSolvedCount >= 5`)는 자동 새 라운드 시작. 1분 이내 재접속(새로고침·백그라운드 복귀·강제 종료 후 10초 하트비트 기준 포함) 시 퀴즈를 스킵하고 직전 보던 탭으로 복귀.
+  2. `quiz.js`: 객관식(`selectChoice`) 및 주관식(`submitQuizAnswer`) 5문제 완료 시 `grantAppEntryAccess()`와 `grantMarketAccess()`를 함께 호출해 모든 탭 잠금 해제.
+  3. PWA 캐시·버전 동기화: `index.html`(`app.js?v=4.9`, `quiz.js?v=1.12`, `js/offline_sync.js?v=2.1`), `sw.js`(`fc-star-v513`), `version.json`(`v513`), `js/offline_sync.js`(`APP_VERSION = 'v513'`), `tests/test_offline_mode.py` 갱신 및 `tests/app_entry_quiz_gate.test.cjs` 단위 테스트 추가.
+  4. 검증: `node --check` 4종 PASS, `tests/app_entry_quiz_gate.test.cjs` PASS, `tests/market_mode.test.cjs` PASS, `tests/quiz_subjective.test.cjs` PASS, `tests/activity_logger.test.cjs` PASS, Python 단위 테스트 18/18 ALL PASS (`1.252s`), `git diff --check` 통과.
+- 다음 단계: 완료 보고 (사용자 확인 및 Git 커밋·푸시 대기)
+
+## 이전 작업
+- 목표: 계정 화면의 기존 '데이터 사용량 진단 로그'를 '오늘의 플레이 · 퀴즈 기록'으로 교체하여 하루 플레이 시간, 퀴즈 푼 횟수·정답률, 팩 개봉, 경기 기록 및 최근 7일 요약 출력
+- 상태: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
+- 주요 변경 및 검증 결과:
+  1. `js/activity_logger.js` 신설 (`fc_star_activity_log_v1`, 로컬 전용·계정별·일자별 최근 60일 보관): 화면 가시성(`!document.hidden`) + 5분 유휴 감지 + 절전 복귀 클램핑(15초 상한) 기반 활성 플레이 시간 집계, 퀴즈 완료(객관식/주관식)·정답/오답/패스/정답률·TTS·획득 FP/RP, 카드 팩 개봉(등급별), 경기 수(모드별·승무패), 최근 7일 요약/합계/일평균 리포트, 실시간 1초 갱신 모달·복사·JSON 저장·초기화 구현.
+  2. `index.html`: 계정 화면 버튼을 `오늘의 플레이 · 퀴즈 기록 보기`(`#btnOpenActivityReport`)로, 모달을 상단 3종 요약 카드 + 상세 리포트(`#activityReportModal`)로 교체하고 관련 스크립트 버전 상향.
+  3. 이벤트 훅 연동: `quiz.js`(정답/오답/패스/완료/TTS), `js/pack.js`(팩 개봉), `js/league.js`·`js/cup.js`·`js/acl.js`·`js/friendly.js`·`js/national.js`·`js/realtime.js`(6개 모드 경기 완료). 기존 `js/traffic_logger.js` 내부 API는 하위 호환성 유지.
+  4. PWA 캐시·버전 동기화: `sw.js`(`fc-star-v512`, `./js/activity_logger.js` 추가), `version.json`(`v512`), `js/offline_sync.js`(`APP_VERSION = 'v512'`, `?v=2.0`), `tests/test_offline_mode.py` 갱신 및 `tests/activity_logger.test.cjs` 신설.
+  5. 검증: 변경 JS 11종 `node --check` PASS, `tests/activity_logger.test.cjs` PASS, `tests/traffic_logger.test.cjs` PASS, `tests/quiz_subjective.test.cjs` PASS, Python 단위 테스트 18/18 ALL PASS (`1.283s`), `git diff --check` 통과.
+- 다음 단계: 완료 보고 (사용자 확인 및 Git 커밋·푸시 대기)
+
+## 이전 작업
+- 목표: `WORD/` 폴더 신규 교재 이미지 4장(`261229-1.jpg`, `261229-2.jpg`, `270101-1.jpg`, `270101-2.jpg`) 영단어 2개 세트(59단어) 등록 및 PWA 캐시(`v511`) 동기화
+- 상태: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
+- 주요 변경 및 검증 결과:
+  1. `quiz_data.js`: `QUIZ_WORDS_BY_DATE`에 `261229`(Lesson 1, p.5–6, 29단어) 및 `270101`(Lesson 2, p.13–14, 30단어) 등록, `QUIZ_WORDS` 전역 풀 하단에 동일 59단어 동기화 추가 (총 1,407단어 → 1,466단어, 날짜 키 57개 → 59개).
+  2. `.agents/skills/add-quiz-words/quiz_vocabulary_schedule.md`: `261222` 가동 기간 종료일 갱신, `261229`·`270101` 스케줄러 그룹 및 총 수록 단어 수(1,466단어) 최신화.
+  3. `index.html`, `sw.js`, `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`: `quiz_data.js?v=2.4`, `CACHE_NAME = 'fc-star-v511'`, `APP_VERSION = 'v511'`, `version.json`(`appVersion: "v511"`, `difficultyUpdatedAt: "2026-12-23T14:38:48+09:00"`) 동기화.
+  4. 검증: 괄호 정합성·중복 없음·하단 59단어 동기화 일치 PASS, `node --check` 3종 PASS, `tests/quiz_subjective.test.cjs` PASS, `tests/test_offline_mode.py` 13/13 OK (`0.343s`), `git diff --check` 통과.
+- 다음 단계: 완료 보고 (사용자 확인 및 Git 커밋·푸시 대기). 참고: `270101`은 금요일 복습 데이이므로 실제 일반 퀴즈 출제는 2027-01-02(토)부터 활성화.
+
+## 이전 작업
 - 목표: 신규 슈퍼(super) 등급 선수 'S라민야말' (`super_lamine_yamal`, OVR 95, RW, Spain/SPAIN) 등록·수정, 기존 `lamine_yamal` 동일 선수 통합 연결, 이미지 WebP 최적화 및 CSV·PWA 캐시(`v510`) 동기화
 - 상태: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
 - 주요 변경 및 검증 결과:

@@ -185,6 +185,9 @@ function collectCard() {
     
     // Deduct 1 Gacha FP point
     userPoints = Math.max(0, userPoints - 1);
+    if (typeof ActivityLogger !== 'undefined' && ActivityLogger) {
+        ActivityLogger.recordPackOpened(activePulledCard.rarity || 'normal');
+    }
     try {
         localStorage.setItem('fc_star_user_points', userPoints.toString());
         localStorage.setItem('fc_star_player_deck', JSON.stringify(playerDeck));

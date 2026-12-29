@@ -414,8 +414,10 @@ function renderQuizCurrent() {
             qBarEl.style.width = `${pct}%`;
         }
 
-        // Mode Switching: 목·금 복습일은 4지선다형 객관식, 그 외 요일은 주관식 직접 입력
-        const isMultipleChoice = typeof isReviewDay === 'function' ? isReviewDay() : false;
+        // Mode Switching: 게임 시작 진입 퀴즈 또는 목·금 복습일은 4지선다형 객관식, 그 외 일반 퀴즈는 주관식 직접 입력
+        const isEntryGateQuiz = typeof isAppEntryQuizPending === 'function' ? isAppEntryQuizPending() : false;
+        const isReview = typeof isReviewDay === 'function' ? isReviewDay() : false;
+        const isMultipleChoice = isEntryGateQuiz || isReview;
         const quizChoicesWrapper = document.getElementById('quizChoicesWrapper');
         const quizInputWrapper = document.querySelector('.quiz-input-wrapper');
         const btnQuizSubmit = document.getElementById('btnQuizSubmit');
@@ -424,7 +426,11 @@ function renderQuizCurrent() {
 
         if (isMultipleChoice) {
             // 4지선다형 객관식 모드
-            if (qLabel) qLabel.innerText = "다음 영어 단어의 올바른 뜻을 선택하세요";
+            if (qLabel) {
+                qLabel.innerText = isEntryGateQuiz
+                    ? "게임 시작 퀴즈! 다음 영어 단어의 올바른 뜻을 선택하세요"
+                    : "다음 영어 단어의 올바른 뜻을 선택하세요";
+            }
             if (quizInputWrapper) quizInputWrapper.style.display = 'none';
             if (btnQuizSubmit) btnQuizSubmit.style.display = 'none';
             if (actionButtons) actionButtons.style.gridTemplateColumns = '1fr';
@@ -543,6 +549,9 @@ function selectChoice(btnEl, selectedChoice, correctMeaning) {
         if (isCorrect) {
             btnEl.classList.add('correct');
             createSparkParticles(true, '#00ff87');
+            if (typeof ActivityLogger !== 'undefined' && ActivityLogger) {
+                ActivityLogger.recordQuizAnswer(true);
+            }
             
             setTimeout(() => {
                 try {
@@ -553,9 +562,13 @@ function selectChoice(btnEl, selectedChoice, correctMeaning) {
                     
                     if (quizSolvedCount >= 5) {
                         // 퀴즈 완전 정복 성공 (FP 기존 유지, RP는 하드모드 무관 항상 +1)
-                        userPoints += (typeof isHardMode !== 'undefined' && isHardMode) ? 2 : 1;
+                        const fpGain = (typeof isHardMode !== 'undefined' && isHardMode) ? 2 : 1;
+                        userPoints += fpGain;
                         userRP = (typeof userRP !== 'undefined' ? userRP : 0) + 1;
                         userLevel += 1;
+                        if (typeof ActivityLogger !== 'undefined' && ActivityLogger) {
+                            ActivityLogger.recordQuizComplete({ fpEarned: fpGain, rpEarned: 1, mode: 'choice' });
+                        }
                         
                         try {
                             localStorage.setItem('fc_star_user_points', userPoints.toString());
@@ -565,6 +578,7 @@ function selectChoice(btnEl, selectedChoice, correctMeaning) {
                         
                         renderUserPoints();
                         if (typeof renderUserLevel === 'function') renderUserLevel();
+                        if (typeof grantAppEntryAccess === 'function') grantAppEntryAccess(); // 퀴즈 완료 시 게임 시작 진입 권한 부여
                         if (typeof grantMarketAccess === 'function') grantMarketAccess(); // 퀴즈 완료 시 이적시장 진입 권한 부여
                         
                         if (typeof checkLevelUpRewards === 'function') {
@@ -604,6 +618,9 @@ function selectChoice(btnEl, selectedChoice, correctMeaning) {
             // 오답 처리
             btnEl.classList.add('incorrect');
             playSound('rumble', 0.3);
+            if (typeof ActivityLogger !== 'undefined' && ActivityLogger) {
+                ActivityLogger.recordQuizAnswer(false);
+            }
             showToast("오답입니다! 다시 한 번 생각해보세요.");
             
             setTimeout(() => {
@@ -658,6 +675,9 @@ function submitQuizAnswer() {
             
             // Sparks feedback only (정답 효과음 재생은 피드백에 의해 소거 처리)
             createSparkParticles(true, '#00ff87');
+            if (typeof ActivityLogger !== 'undefined' && ActivityLogger) {
+                ActivityLogger.recordQuizAnswer(true);
+            }
             
             setTimeout(() => {
                 try {
@@ -668,9 +688,13 @@ function submitQuizAnswer() {
                     
                     if (quizSolvedCount >= 5) {
                         // QUIZ COMPLETED! (FP 기존 유지, RP는 하드모드 무관 항상 +1)
-                        userPoints += (typeof isHardMode !== 'undefined' && isHardMode) ? 2 : 1;
+                        const fpGain = (typeof isHardMode !== 'undefined' && isHardMode) ? 2 : 1;
+                        userPoints += fpGain;
                         userRP = (typeof userRP !== 'undefined' ? userRP : 0) + 1;
                         userLevel += 1; // 5문제를 완전 풀이 시 레벨 1 증가
+                        if (typeof ActivityLogger !== 'undefined' && ActivityLogger) {
+                            ActivityLogger.recordQuizComplete({ fpEarned: fpGain, rpEarned: 1, mode: 'subjective' });
+                        }
                         
                         try {
                             localStorage.setItem('fc_star_user_points', userPoints.toString());
@@ -680,6 +704,7 @@ function submitQuizAnswer() {
                         
                         renderUserPoints(); // Update points widget
                         if (typeof renderUserLevel === 'function') renderUserLevel(); // Update level UI
+                        if (typeof grantAppEntryAccess === 'function') grantAppEntryAccess(); // 퀴즈 완료 시 게임 시작 진입 권한 부여
                         if (typeof grantMarketAccess === 'function') grantMarketAccess(); // 퀴즈 완료 시 이적시장 진입 권한 부여
                         
                         // [즉시 보상 버그 해결] 레벨 10단위 특별 보상 즉시 연동 및 팝업 활성화
@@ -732,6 +757,9 @@ function submitQuizAnswer() {
             inputField.style.borderColor = '#ef4444';
             inputField.style.boxShadow = '0 0 20px rgba(239, 68, 68, 0.4)';
             playSound('rumble', 0.3);
+            if (typeof ActivityLogger !== 'undefined' && ActivityLogger) {
+                ActivityLogger.recordQuizAnswer(false);
+            }
             
             showToast("오답입니다! 다시 한 번 생각해보세요.");
             
@@ -771,6 +799,9 @@ function passQuizQuestion() {
         if (inputField) inputField.disabled = true;
         
         playSound('rumble', 0.3);
+        if (typeof ActivityLogger !== 'undefined' && ActivityLogger) {
+            ActivityLogger.recordQuizPass();
+        }
 
         // Move passed word to the end of queue to re-appear later
         const passedWord = quizQueue[quizCurrentIndex];
@@ -881,6 +912,9 @@ function speakCurrentWord(isAutoplayTrigger = false) {
             if (typeof TrafficLogger !== 'undefined' && TrafficLogger) {
                 TrafficLogger.recordTts(currentItem.word, enVoice || null);
             }
+            if (typeof ActivityLogger !== 'undefined' && ActivityLogger) {
+                ActivityLogger.recordQuizTts();
+            }
 
             // 시각적 피드백 효과 연동 요소
             const ttsIcon = document.getElementById('quizTtsIcon');
@@ -973,6 +1007,8 @@ function getActiveQuizSetName() {
 // 활성화된 퀴즈 세트 정보를 토스트로 표시하는 함수
 function showQuizSetToast() {
     const setName = getActiveQuizSetName();
-    const modeDesc = (typeof isReviewDay === 'function' && isReviewDay()) ? " (4지선다 객관식)" : " (주관식 직접 입력)";
+    const isMc = (typeof isAppEntryQuizPending === 'function' && isAppEntryQuizPending()) ||
+        (typeof isReviewDay === 'function' && isReviewDay());
+    const modeDesc = isMc ? " (4지선다 객관식)" : " (주관식 직접 입력)";
     showToast(`📝 현재 활성화된 단어 세트: ${setName}${modeDesc}`);
 }

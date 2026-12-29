@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fc-star-v510';
+const CACHE_NAME = 'fc-star-v516';
 const IMAGE_CACHE_NAME = 'fc-star-images-v1';
 const EXTERNAL_CACHE_NAME = 'fc-star-ext-v1';
 
@@ -27,6 +27,7 @@ const ASSETS = [
   './css/friend.css',
   './css/realtime.css',
   './js/traffic_logger.js',
+  './js/activity_logger.js',
   './js/state.js',
   './js/utils.js',
   './js/card.js',

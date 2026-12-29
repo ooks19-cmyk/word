@@ -1915,6 +1915,10 @@ function finalizeAclMatch(score1, score2, playerMatch, pkScore1 = undefined, pkS
     const isPlayerWinner = (playerMatch.winner === 'team1' && playerMatch.team1.id === playerTeamId) ||
                           (playerMatch.winner === 'team2' && playerMatch.team2.id === playerTeamId);
 
+    if (typeof ActivityLogger !== 'undefined' && ActivityLogger) {
+        ActivityLogger.recordMatchPlayed('acl', isPlayerWinner ? 'win' : 'loss');
+    }
+
     const btn = document.getElementById('btnStartAclMatch');
     const commBox = document.getElementById('aclCommentaryScroll');
     const addCommentary = (min, text, type = 'normal') => {

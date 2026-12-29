@@ -935,6 +935,9 @@ function startChallengeMatchSimulation(isRetry = false) {
 
     // 최종 결과 확정 처리
     const finalizeChallengeResult = (isWinner, pkScore1 = null, pkScore2 = null, reg1 = 0, reg2 = 0) => {
+        if (typeof ActivityLogger !== 'undefined' && ActivityLogger) {
+            ActivityLogger.recordMatchPlayed('challenge', isWinner ? 'win' : 'loss');
+        }
         if (liveIndicator) liveIndicator.style.display = 'none';
         if (timeDisplay) {
             timeDisplay.classList.remove('live-ticking');

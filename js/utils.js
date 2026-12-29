@@ -93,7 +93,9 @@ function apply3DTiltEffect(element) {
 }
 
 // 7. TOAST SYSTEM
-function showToast(message) {
+let toastHideTimer = null;
+
+function showToast(message, durationMs = 3000) {
     const toast = document.getElementById('toastContainer');
     const toastMsg = document.getElementById('toastMessage');
     if (!toast || !toastMsg) {
@@ -101,11 +103,17 @@ function showToast(message) {
         alert(message);
         return;
     }
+    if (toastHideTimer) {
+        clearTimeout(toastHideTimer);
+        toastHideTimer = null;
+    }
+    const displayMs = (typeof durationMs === 'number' && durationMs > 0) ? durationMs : 3000;
     toastMsg.innerText = message;
     toast.classList.add('show');
-    setTimeout(() => {
+    toastHideTimer = setTimeout(() => {
         toast.classList.remove('show');
-    }, 3000);
+        toastHideTimer = null;
+    }, displayMs);
 }
 
 // 8. PARTY GLOW/SPARK PARTICLES EFFECT

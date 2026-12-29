@@ -221,6 +221,7 @@ function completeNationalMatch(engine,homeScore,awayScore,pkScore1,pkScore2){
  const homeWon=match.shootout?pkScore1>pkScore2:homeScore>awayScore;match.winner=homeWon?match.home:match.away;
  const playerWon=match.winner.id===engine.state.selectedNationId,userGoals=engine.playerHome?homeScore:awayScore,oppGoals=engine.playerHome?awayScore:homeScore;
  engine.state.stats[playerWon?'w':'l']++;engine.state.stats.gf+=userGoals;engine.state.stats.ga+=oppGoals;
+ if(typeof ActivityLogger!=='undefined'&&ActivityLogger)ActivityLogger.recordMatchPlayed('national',playerWon?'win':'loss');
  return playerWon;
 }
 function simulateNationalMatch(match){

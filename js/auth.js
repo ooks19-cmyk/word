@@ -1486,6 +1486,24 @@ function refreshAllScreens() {
     if (typeof renderAchievements === 'function') {
         renderAchievements();
     }
+    if (typeof renderUserLevel === 'function') {
+        renderUserLevel();
+    }
+    if (typeof currentAppActiveTab !== 'undefined' && currentAppActiveTab === 'quiz') {
+        const needsFreshGateQuiz = (typeof checkAppEntryAccess === 'function' && !checkAppEntryAccess()) ||
+            (typeof checkMarketAccess === 'function' && !checkMarketAccess());
+        if (typeof quizQueue === 'undefined' || !quizQueue || quizQueue.length === 0 || (quizSolvedCount >= 5 && needsFreshGateQuiz)) {
+            if (typeof initQuizRound === 'function') initQuizRound();
+        } else {
+            const completeOverlay = document.getElementById('quizCompleteOverlay');
+            if (quizSolvedCount >= 5) {
+                if (completeOverlay) completeOverlay.style.display = 'flex';
+            } else {
+                if (completeOverlay) completeOverlay.style.display = 'none';
+                if (typeof renderQuizCurrent === 'function') renderQuizCurrent();
+            }
+        }
+    }
     updateAuthBadgeUI();
 }
 

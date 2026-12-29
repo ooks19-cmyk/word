@@ -1869,9 +1869,9 @@
                         </button>
                     </div>
 
-                    <button class="btn-open-pack" onclick="openTrafficReportModal()"
+                    <button class="btn-open-pack" id="btnOpenActivityReport" onclick="openActivityReportModal()"
                         style="background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.4); color: #7dd3fc; box-shadow: none; font-weight: 700; width: 100%; margin-top: 0.75rem;">
-                        <i class="fa-solid fa-chart-line" style="margin-right: 6px;"></i>데이터 사용량 진단 로그 보기
+                        <i class="fa-solid fa-clock" style="margin-right: 6px;"></i>오늘의 플레이 · 퀴즈 기록 보기
                     </button>
 
                     <button class="btn-open-pack" onclick="handleLogout()"
@@ -1936,34 +1936,48 @@
         </div>
     </div>
 
-    <!-- TRAFFIC DIAGNOSTIC REPORT MODAL (Local-only) -->
-    <div class="drawer-overlay" id="trafficReportModal" onclick="closeTrafficReportModal()">
+    <!-- DAILY PLAY & QUIZ ACTIVITY REPORT MODAL (Local-only) -->
+    <div class="drawer-overlay" id="activityReportModal" onclick="closeActivityReportModal()">
         <div class="selector-drawer auth-modal-drawer"
             style="max-width: 560px; padding: 1.25rem; height: auto !important; max-height: 86vh; display: flex; flex-direction: column; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); border-radius: 22px;"
             onclick="event.stopPropagation()">
             <div class="drawer-header" style="padding-bottom: 0.75rem;">
                 <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 8px;">
-                    <i class="fa-solid fa-chart-line" style="color: #38bdf8;"></i>
-                    <span>데이터 사용량 진단 로그 (로컬)</span>
+                    <i class="fa-solid fa-clock" style="color: #38bdf8;"></i>
+                    <span>오늘의 플레이 · 퀴즈 기록 (로컬)</span>
                 </h3>
-                <button class="btn-close-drawer" onclick="closeTrafficReportModal()"><i class="fa-solid fa-xmark"></i></button>
+                <button class="btn-close-drawer" onclick="closeActivityReportModal()"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div class="drawer-content" style="display: flex; flex-direction: column; gap: 0.85rem; padding: 0.5rem 0 0 0; overflow: hidden;">
-                <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0; line-height: 1.45;">
-                    클라우드로 전송되지 않는 기기 로컬 전용 계측 기록입니다. 5~10분 플레이 후 <strong>리포트 복사</strong>로 원인을 바로 점검할 수 있습니다.
+            <div class="drawer-content" style="display: flex; flex-direction: column; gap: 0.75rem; padding: 0.5rem 0 0 0; overflow: hidden;">
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem;">
+                    <div style="padding: 0.6rem 0.55rem; border-radius: 12px; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); text-align: center;">
+                        <div style="font-size: 0.68rem; color: #94a3b8; margin-bottom: 3px;">오늘 플레이 시간</div>
+                        <div id="activityStatPlayTime" style="font-size: 0.92rem; font-weight: 800; color: #7dd3fc;">0초</div>
+                    </div>
+                    <div style="padding: 0.6rem 0.55rem; border-radius: 12px; background: rgba(0, 255, 135, 0.1); border: 1px solid rgba(0, 255, 135, 0.28); text-align: center;">
+                        <div style="font-size: 0.68rem; color: #94a3b8; margin-bottom: 3px;">오늘 퀴즈 완료</div>
+                        <div id="activityStatQuizCount" style="font-size: 0.92rem; font-weight: 800; color: #4ade80;">0회 (0문제)</div>
+                    </div>
+                    <div style="padding: 0.6rem 0.55rem; border-radius: 12px; background: rgba(250, 204, 21, 0.1); border: 1px solid rgba(250, 204, 21, 0.28); text-align: center;">
+                        <div style="font-size: 0.68rem; color: #94a3b8; margin-bottom: 3px;">경기 · 팩 개봉</div>
+                        <div id="activityStatMatchCount" style="font-size: 0.92rem; font-weight: 800; color: #fde047;">0경기 · 팩 0</div>
+                    </div>
+                </div>
+                <p style="font-size: 0.76rem; color: var(--text-muted); margin: 0; line-height: 1.45;">
+                    이 기기에 저장되는 계정별 일일 학습·플레이 기록입니다. 화면이 켜져 활동한 시간, 퀴즈 풀이, 팩 개봉, 경기 내역이 날짜별로 자동 집계됩니다.
                 </p>
-                <pre id="trafficReportContent"
-                    style="margin: 0; padding: 0.85rem; border-radius: 12px; background: rgba(10, 14, 26, 0.85); border: 1px solid rgba(255, 255, 255, 0.1); color: #e2e8f0; font-size: 0.74rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; overflow-y: auto; max-height: 50vh; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;"></pre>
+                <pre id="activityReportContent"
+                    style="margin: 0; padding: 0.85rem; border-radius: 12px; background: rgba(10, 14, 26, 0.85); border: 1px solid rgba(255, 255, 255, 0.1); color: #e2e8f0; font-size: 0.74rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; overflow-y: auto; max-height: 44vh; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;"></pre>
                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                    <button class="btn-open-pack" onclick="copyTrafficReportText()"
+                    <button class="btn-open-pack" onclick="copyActivityReportText()"
                         style="flex: 1; min-width: 110px; padding: 0.65rem 0.75rem; font-size: 0.84rem;">
                         <i class="fa-solid fa-copy" style="margin-right: 5px;"></i>리포트 복사
                     </button>
-                    <button class="btn-open-pack" onclick="downloadTrafficReportJson()"
+                    <button class="btn-open-pack" onclick="downloadActivityReportJson()"
                         style="flex: 1; min-width: 110px; padding: 0.65rem 0.75rem; font-size: 0.84rem; background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.45); box-shadow: none;">
                         <i class="fa-solid fa-file-arrow-down" style="margin-right: 5px;"></i>JSON 저장
                     </button>
-                    <button class="btn-open-pack" onclick="resetTrafficReportLog()"
+                    <button class="btn-open-pack" onclick="resetActivityReportLog()"
                         style="padding: 0.65rem 0.85rem; font-size: 0.84rem; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; box-shadow: none;">
                         <i class="fa-solid fa-trash-can" style="margin-right: 5px;"></i>초기화
                     </button>
@@ -2644,31 +2658,32 @@
     </div>
 
     <script src="player_data.js?v=2.21"></script>
-    <script src="quiz_data.js?v=2.3"></script>
+    <script src="quiz_data.js?v=2.4"></script>
     <script src="other_teams_data.js?v=1.6"></script>
     <script src="other_teams_data_epl.js?v=1.3"></script>
     <script src="other_teams_data_jleague.js?v=1.1"></script>
     <script src="other_teams_data_ligue1.js?v=1.0"></script>
     <script src="js/traffic_logger.js?v=1.1"></script>
+    <script src="js/activity_logger.js?v=1.1"></script>
     <script src="db.js?v=2.12"></script>
     <script src="sound.js?v=1.2"></script>
     <script src="js/state.js?v=4.3"></script>
-    <script src="js/utils.js?v=1.3"></script>
+    <script src="js/utils.js?v=1.4"></script>
     <script src="js/card.js?v=2.7"></script>
-    <script src="quiz.js?v=1.10"></script>
-    <script src="js/pack.js?v=2.5"></script>
+    <script src="quiz.js?v=1.14"></script>
+    <script src="js/pack.js?v=2.6"></script>
     <script src="js/market.js?v=1.6"></script>
     <script src="js/deck.js?v=3.3"></script>
     <script src="js/squad.js?v=3.5"></script>
     <script src="js/difficulty_config.js?v=1.0"></script>
     <script src="js/match_algorithm.js?v=4.2"></script>
-    <script src="js/league.js?v=6.1"></script>
-    <script src="js/cup.js?v=4.0"></script>
-    <script src="js/acl.js?v=4.4"></script>
-    <script src="js/friendly.js?v=4.9"></script>
+    <script src="js/league.js?v=6.2"></script>
+    <script src="js/cup.js?v=4.1"></script>
+    <script src="js/acl.js?v=4.5"></script>
+    <script src="js/friendly.js?v=4.10"></script>
     <script src="js/national_data.js?v=1.3"></script>
     <script src="js/national_squad.js?v=2.9"></script>
-    <script src="js/national.js?v=3.17"></script>
+    <script src="js/national.js?v=3.18"></script>
     <script src="js/national_hof.js?v=1.3"></script>
     <script src="js/achievements.js?v=1.4"></script>
     <!-- 수석코치 조언 플로팅 버튼 -->
@@ -2825,11 +2840,11 @@
 
     <script src="js/update_data.js?v=2.85"></script>
     <script src="js/friend.js?v=1.6"></script>
-    <script src="js/auth.js?v=2.94"></script>
-    <script src="js/offline_sync.js?v=1.9"></script>
-    <script src="js/realtime.js?v=2.6"></script>
+    <script src="js/auth.js?v=2.95"></script>
+    <script src="js/offline_sync.js?v=2.4"></script>
+    <script src="js/realtime.js?v=2.7"></script>
     <script src="js/coach_advisor.js?v=1.3"></script>
-    <script src="app.js?v=4.8"></script>
+    <script src="app.js?v=4.12"></script>
     <script>
         if (typeof updateGlowTheme === 'function') {
             updateGlowTheme();
