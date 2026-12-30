@@ -1446,7 +1446,7 @@ const QUIZ_WORDS_BY_DATE = {
         { word: "strong", meaning: "강한" },
         { word: "unhappy", meaning: "기분이 안 좋은" }
     ],
-    "270101": [
+    "270104": [
         { word: "attract", meaning: "(마음을) 끌다" },
         { word: "bottle", meaning: "병" },
         { word: "bright", meaning: "밝은" },
@@ -3033,7 +3033,7 @@ const QUIZ_WORDS = [
     { word: "strong", meaning: "강한" },
     { word: "unhappy", meaning: "기분이 안 좋은" },
 
-    /* === [270101 추가분 (30단어)] === */
+    /* === [270104 추가분 (30단어)] === */
     { word: "attract", meaning: "(마음을) 끌다" },
     { word: "bottle", meaning: "병" },
     { word: "bright", meaning: "밝은" },

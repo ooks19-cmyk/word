@@ -27,6 +27,19 @@ graph TD
 - **`db.js`**: Firebase Firestore 기반 원격 저장 및 미지원 시 LocalStorage 기반의 가상 로컬 클라우드 전환 처리.
 - **`player/player_data.js`**: 전체 축구선수 카드 스펙(오버롤, 세부 능력치, 포지션 등)을 동적으로 로드.
 
+### 🗓️ 영단어 세트 날짜 키 `270101` → `270104` 변경 (`v517`) (2026-12-30)
+* **날짜·시간**: 2026-12-30 20:22 (KST)
+* **요청 요약**:
+  - `270101` 단어 세트를 `270104`(월요일)로 수정.
+* **수행 내용**:
+  1. `quiz_data.js`: `QUIZ_WORDS_BY_DATE["270101"]` → `"270104"`, `QUIZ_WORDS` 주석 `[270101 추가분 (30단어)]` → `[270104 추가분 (30단어)]`.
+  2. `WORD/`: `270101-1.jpg`, `270101-2.jpg`를 `270104-1.jpg`, `270104-2.jpg`로 이름 변경(`git mv`).
+  3. `.agents/skills/add-quiz-words/quiz_vocabulary_schedule.md`: `261229` 가동 기간(`12월 29일 ~ 1월 3일`) 및 `270104`(1월 4일 월요일 ~ 이후 상시 가동) 갱신.
+  4. PWA 캐시·버전 동기화: `index.html`(`quiz_data.js?v=2.5`), `sw.js`(`fc-star-v517`), `version.json`(`v517`), `js/offline_sync.js`(`v517`), `tests/test_offline_mode.py`(`v517`).
+* **변경 파일**: `quiz_data.js`, `WORD/270104-1.jpg`, `WORD/270104-2.jpg`, `.agents/skills/add-quiz-words/quiz_vocabulary_schedule.md`, `index.html`, `sw.js`, `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**: `quiz_data.js` 런타임 검증(키 59개, `270101` 제거, `270104` 30단어, 총 1,466단어) PASS, `node --check` 3종 PASS, `tests/test_offline_mode.py` 13/13 OK, `git diff --check` 통과.
+* **최종 상태**: 완료 (`main` 브랜치 커밋 및 `origin/main` 푸시 완료)
+
 ### 🔍 금일 수정 전체 코드 점검 및 엣지 케이스 4건 보완 (`v516`) (2026-12-29)
 * **날짜·시간**: 2026-12-29 23:36 (KST)
 * **요청 요약**:

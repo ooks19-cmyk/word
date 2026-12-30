@@ -1,4 +1,15 @@
 ## 현재 작업
+- 목표: `270101` 영단어 세트 날짜 키 및 `WORD/` 이미지 파일명을 `270104`(월요일)로 변경 및 PWA 캐시(`v517`) 동기화
+- 상태: 완료 (`main` 커밋·원격 `origin/main` 푸시)
+- 주요 변경 및 검증 결과:
+  1. `quiz_data.js`: `QUIZ_WORDS_BY_DATE` 키 `"270101"` → `"270104"`, `QUIZ_WORDS` 주석 `[270101 추가분 (30단어)]` → `[270104 추가분 (30단어)]`.
+  2. `WORD/270101-1.jpg`, `WORD/270101-2.jpg` → `WORD/270104-1.jpg`, `WORD/270104-2.jpg` (`git mv`).
+  3. `.agents/skills/add-quiz-words/quiz_vocabulary_schedule.md`: `261229` 가동 기간(`12월 29일 ~ 1월 3일`) 및 `270104`(`1월 4일 ~ 이후 상시 가동`) 반영.
+  4. `index.html`, `sw.js`, `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`: `quiz_data.js?v=2.5`, PWA 앱 버전 `v517` 동기화.
+  5. 검증: `quiz_data.js` 런타임 검증(키 59개, `270101` 없음, `270104` 30단어, 총 1,466단어) PASS, `node --check` 3종 PASS, `tests/test_offline_mode.py` 13/13 OK, `git diff --check` 통과.
+- 다음 단계: 완료 (`main` 커밋 및 `origin/main` 푸시)
+
+## 이전 작업
 - 목표: 오늘 수정한 전체 코드(단어 추가, 일일 플레이·퀴즈 기록, 게임 시작 퀴즈 게이트·객관식 출제·3초 토스트) 정밀 점검 및 엣지 케이스 4건 보완 (`v516`)
 - 상태: 완료 (`main` 커밋·원격 `origin/main` 푸시)
 - 주요 변경 및 검증 결과:
