@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-23T14:38:48+09:00",
+  "updatedAt": "2026-12-31T09:08:19+09:00",
   "topOvrMaxCap": 105,
   "leagues": {
     "kleague1": 95,
@@ -10,7 +10,7 @@
   },
   "championsLeague": {
     "ucl": {
-      "bossMaxOvrCap": 102,
+      "bossMaxOvrCap": 103,
       "strongMaxOvrCap": 101,
       "darkhorseMaxOvrCap": 97
     },
@@ -29,7 +29,7 @@
     },
     "world": {
       "eliteMinOvr": 97,
-      "eliteMaxOvr": 100,
+      "eliteMaxOvr": 101,
       "normalMinOvr": 90,
       "normalMaxOvr": 96
     }
