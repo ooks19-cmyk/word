@@ -3334,6 +3334,31 @@ const CARDS_DATABASE = {
             def: 46,
             phy: 78
         }
+    },
+    "super_buffon": {
+        id: "super_buffon",
+        name: "S부폰",
+        rating: 96,
+        position: "GK",
+        nation: "Italy",
+        nationFlag: "https://flagcdn.com/w40/it.png",
+        club: "ITALY",
+        image: "player2/S부폰.webp",
+        rarity: "super",
+        description: "이탈리아와 세계 축구 역사상 가장 위대한 전설의 수문장이자 2006 독일 월드컵 우승의 주역, 슈퍼 잔루이지 부폰(S부폰)입니다. 압도적인 반사신경과 신기에 가까운 선방 능력, 철벽 같은 박스 장악력과 카리스마 넘치는 수비 조율로 골문을 난공불락의 요새로 만드는 역대 최강 골키퍼입니다.",
+        theme: {
+            primary: "#14002e",
+            secondary: "#ff007f",
+            glow: "#00f2fe"
+        },
+        stats: {
+            pac: 93,
+            sho: 89,
+            pas: 95,
+            dri: 94,
+            def: 98,
+            phy: 94
+        }
     }
 };
 

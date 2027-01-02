@@ -185,8 +185,12 @@ function getTodayYYMMDD() {
     return yy + mm + dd; // 예: "260531"
 }
 
+// 목·금 과거 단어 복습 모드 스위치 (true: 활성화 / false: 임시 비활성화)
+const ENABLE_REVIEW_DAY = false;
+
 // 목요일(4) 또는 금요일(5) 복습일 판별 함수
 function isReviewDay() {
+    if (!ENABLE_REVIEW_DAY) return false;
     const day = new Date().getDay();
     return day === 4 || day === 5; // 4: 목요일, 5: 금요일
 }

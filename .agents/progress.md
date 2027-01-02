@@ -1,4 +1,35 @@
 ## 현재 작업
+- 목표: 신규 슈퍼(super) 등급 선수 'S부폰' (`super_buffon`, 기본 OVR 96 / ★6각성 실질 OVR 102, GK, Italy/ITALY) 등록, WebP 최적화 및 CSV·PWA 캐시(`v520`) 동기화 후 `origin/main` 푸시
+- 상태: 완료 (`main` 커밋·원격 `origin/main` 푸시)
+- 주요 변경 및 검증 결과:
+  1. `player2/S부폰.webp`: `부폰.png`(`800x997` RGBA, `878,307 B`) -> `385x480` RGBA(`32,402 B`, **-96.3%**) WebP 표준 최적화 및 원본 PNG 정리, 투명 배경·화질 확인 완료.
+  2. `player_data.js`: `super_buffon` (`S부폰`, `super`, 기본 OVR `96`, ★6각성 실질 OVR `102`, `GK`, `Italy`, `ITALY`, `PAC 93, SHO 89, PAS 95, DRI 94, DEF 98, PHY 94`) 등록 (총 131명).
+  3. `선수데이터.csv`: `convert_js_to_csv.py` 실행으로 131명(132행) 동기화 완료.
+  4. PWA 캐시·버전 동기화: `index.html`(`player_data.js?v=2.22`, `js/offline_sync.js?v=2.7`), `sw.js`(`fc-star-v520`), `version.json`(`v520`), `js/offline_sync.js`(`v520`), `tests/test_offline_mode.py`(`v520`).
+  5. 검증: 전체 131종 WebP 실재 검사 PASS(누락 0), `node --check` 3종 PASS, Node 회귀 테스트 6종 ALL PASS, `tests/test_offline_mode.py` 13/13 OK (`0.452s`), `git diff --check` 통과.
+- 다음 단계: 완료 (`v518` 복습 비활성·`v519` 180단어 추가·`v520` S부폰 추가 일괄 `origin/main` 푸시)
+
+## 이전 작업
+- 목표: `WORD/` 폴더 신규 교재 이미지 12장(`270108`~`270125`, Lesson 3~8) 영단어 6개 세트(각 30단어, 총 180단어) 등록 및 PWA 캐시(`v519`) 동기화
+- 상태: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
+- 주요 변경 및 검증 결과:
+  1. `quiz_data.js`: `QUIZ_WORDS_BY_DATE`에 `270108`·`270111`·`270115`·`270118`·`270122`·`270125` 6개 세트(각 30단어, 총 180단어) 등록 및 `QUIZ_WORDS` 전역 풀 하단 동기화 추가 (날짜 키 59개 → 65개, 총 단어 1,466단어 → 1,646단어).
+  2. `.agents/skills/add-quiz-words/quiz_vocabulary_schedule.md`: `270104` 종료일 갱신, 신규 6개 그룹 및 총 단어 수(`1,646단어`) 최신화.
+  3. PWA 캐시·버전 동기화: `index.html`(`quiz_data.js?v=2.6`, `js/offline_sync.js?v=2.6`), `sw.js`(`fc-star-v519`), `version.json`(`v519`), `js/offline_sync.js`(`v519`), `tests/test_offline_mode.py`(`v519`).
+  4. 검증: 괄호 정합성·날짜 키 65개·세트당 30단어·중복 없음·`QUIZ_WORDS` 1,646단어 및 하단 180단어 동기화 일치 PASS, `node --check` 3종 PASS, `tests/quiz_subjective.test.cjs` PASS, `tests/test_offline_mode.py` 13/13 OK (`0.345s`), `git diff --check` 통과.
+- 다음 단계: 완료 보고 (사용자 확인 및 Git 커밋·푸시 대기)
+
+## 이전 작업
+- 목표: 목·금 과거 단어 복습 모드 임시 비활성화 (`ENABLE_REVIEW_DAY = false`, `v518`)
+- 상태: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
+- 주요 변경 및 검증 결과:
+  1. `quiz.js`: `const ENABLE_REVIEW_DAY = false;` 추가 및 `isReviewDay()` 최상단에 `if (!ENABLE_REVIEW_DAY) return false;` 적용 (`true`로 변경 시 즉시 복구 가능). 목·금에도 일반 요일과 동일하게 최신 날짜 스케줄 세트 출제 및 주관식 모드 적용 (단, 게임 시작 진입 퀴즈 5문제는 기존처럼 객관식 유지).
+  2. `.agents/skills/add-quiz-words/quiz_vocabulary_schedule.md`: 목·금 복습 데이 임시 비활성 상태 메모 반영.
+  3. PWA 캐시·버전 동기화: `index.html`(`quiz.js?v=1.15`, `js/offline_sync.js?v=2.5`), `sw.js`(`fc-star-v518`), `version.json`(`v518`, 최신 `difficultyUpdatedAt: "2026-12-31T09:08:19+09:00"` 동기화), `js/offline_sync.js`(`v518`), `tests/test_offline_mode.py`(`v518`).
+  4. 검증: 2027-01-02(토)·01-07(목)·01-08(금) 시뮬레이션 PASS, `node --check` 3종 PASS, `tests/quiz_subjective.test.cjs` PASS, `tests/app_entry_quiz_gate.test.cjs` PASS, `tests/test_offline_mode.py` 13/13 OK, `git diff --check` 통과.
+- 다음 단계: 완료 보고 (사용자 확인 및 Git 커밋·푸시 대기)
+
+## 이전 작업
 - 목표: `270101` 영단어 세트 날짜 키 및 `WORD/` 이미지 파일명을 `270104`(월요일)로 변경 및 PWA 캐시(`v517`) 동기화
 - 상태: 완료 (`main` 커밋·원격 `origin/main` 푸시)
 - 주요 변경 및 검증 결과:

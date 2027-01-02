@@ -8,7 +8,7 @@
 
 1. **지능형 날짜 매칭 (YYMMDD) & 요일별 복습 시스템**
    - 퀴즈 엔진이 오늘의 시스템 연월일(예: 8월 30일 $\rightarrow$ `260830`) 및 요일을 구합니다.
-   - **📅 목요일·금요일 (복습 데이)**: 지금까지 학습한 **누적 과거 단어 풀에서 무작위 5문제를 선정**하여 출제하며, 복습 효율을 높이기 위해 **항상 4지선다형 객관식**으로 출제됩니다.
+   - **📅 목요일·금요일 (복습 데이 — 현재 임시 비활성화)**: `quiz.js`의 `ENABLE_REVIEW_DAY = false` 설정으로 인해 목·금요일에도 일반 요일과 동일하게 최신 날짜 스케줄 단어 세트가 출제됩니다. (`true`로 변경 시 과거 누적 단어 객관식 복습 즉시 재활성화)
    - **📖 일반 요일 (토·일·월·화·수)**: 스케줄러에 등록된 시작일 중 **"오늘보다 작거나 같으면서(<=) 가장 최신인 날짜"**의 단어 세트에서 5문제를 출제합니다. (세트 시작 당일은 객관식, 이후 유지 기간은 주관식 한글 직접 입력)
 
 2. **자동 안전 보장 장치 (Fallback)**
@@ -137,8 +137,20 @@
   - *학습 주제*: Lesson 8 (p.61–62) - 다이아몬드의 형성과 화산·킴벌라이트(carbon/diamond/erupt/gem/kimberlite/pressure/volcanic rock/volcano 등) 관련 단어 (총 30단어)
 * **🔵 `261229` 스케줄러 그룹 (12월 29일 ~ 1월 3일 가동)**
   - *학습 주제*: Lesson 1 (p.5–6) - 미술과 감정 표현(anger/art/artist/calm/color/draw [drew]/feeling/mood/peaceful/picture/unhappy 등) 관련 단어 (총 29단어)
-* **🟡 `270104` 스케줄러 그룹 (1월 4일 ~ 이후 상시 가동)**
+* **🟡 `270104` 스케줄러 그룹 (1월 4일 ~ 1월 7일 가동)**
   - *학습 주제*: Lesson 2 (p.13–14) - 상품 포장·색상과 매력(attract/bottle/bright/can/colorful/delicious/package/product/ripe/wrapper 등) 관련 단어 (총 30단어)
+* **🟣 `270108` 스케줄러 그룹 (1월 8일 ~ 1월 10일 가동)**
+  - *학습 주제*: Lesson 3 (p.21–22) - 깜짝 파티와 보호색 동물(balloon/chameleon/cuttlefish/octopus/hide/look like/match/surprise/wallpaper 등) 관련 단어 (총 30단어)
+* **🟤 `270111` 스케줄러 그룹 (1월 11일 ~ 1월 14일 가동)**
+  - *학습 주제*: Lesson 4 (p.29–30) - 색맹과 시력 특성(color blindness/color-blind/common/complete/extreme/glasses/mild/rare/serious 등) 관련 단어 (총 30단어)
+* **⚫ `270115` 스케줄러 그룹 (1월 15일 ~ 1월 17일 가동)**
+  - *학습 주제*: Lesson 5 (p.37–38) - 생일 선물과 반려동물(alert/birthday/carrot/hamster/iguana/pet/squeak/take ~ for a walk/unwrap/wiggle 등) 관련 단어 (총 30단어)
+* **🔴 `270118` 스케줄러 그룹 (1월 18일 ~ 1월 21일 가동)**
+  - *학습 주제*: Lesson 6 (p.45–46) - 반려동물 초상화 주문(alive/detail/guarantee/lifelike/marker/oil/portrait/refund/upload/watercolor 등) 관련 단어 (총 30단어)
+* **🔵 `270122` 스케줄러 그룹 (1월 22일 ~ 1월 24일 가동)**
+  - *학습 주제*: Lesson 7 (p.53–54) - 반려동물 미용실과 퍼레이드(curl/decoration/feather/fluffy/fur/groom/parade/salon/sparkling/tease 등) 관련 단어 (총 30단어)
+* **🟢 `270125` 스케줄러 그룹 (1월 25일 ~ 이후 상시 가동)**
+  - *학습 주제*: Lesson 8 (p.61–62) - 반려동물의 몸짓과 감정 표현(communicate/flattened/frightened/leash/meow/perked-up/posture/roll over/wag 등) 관련 단어 (총 30단어)
 
 ### 2. 🔠 `QUIZ_WORDS` (전역 통합 백업 풀)
 퀴즈 엔진의 안전한 Fallback 동작 및 날짜 스케줄 범위 밖의 일반적인 퀴즈 출제를 위해 모든 단어를 모아 둔 1차원 평평한 배열 데이터 셋입니다.
@@ -202,8 +214,14 @@
 * **`261222` 추가분**: 다이아몬드의 형성과 화산·킴벌라이트 관련 (30단어)
 * **`261229` 추가분**: 미술과 감정 표현 관련 (29단어)
 * **`270104` 추가분**: 상품 포장·색상과 매력 관련 (30단어)
+* **`270108` 추가분**: 깜짝 파티와 보호색 동물 관련 (30단어)
+* **`270111` 추가분**: 색맹과 시력 특성 관련 (30단어)
+* **`270115` 추가분**: 생일 선물과 반려동물 관련 (30단어)
+* **`270118` 추가분**: 반려동물 초상화 주문 관련 (30단어)
+* **`270122` 추가분**: 반려동물 미용실과 퍼레이드 관련 (30단어)
+* **`270125` 추가분**: 반려동물의 몸짓과 감정 표현 관련 (30단어)
 
-*(총 수록 단어 수: 1,466단어)*
+*(총 수록 단어 수: 1,646단어)*
 
 ---
 

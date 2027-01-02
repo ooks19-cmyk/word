@@ -27,6 +27,51 @@ graph TD
 - **`db.js`**: Firebase Firestore 기반 원격 저장 및 미지원 시 LocalStorage 기반의 가상 로컬 클라우드 전환 처리.
 - **`player/player_data.js`**: 전체 축구선수 카드 스펙(오버롤, 세부 능력치, 포지션 등)을 동적으로 로드.
 
+### ⚡ 'S부폰' 슈퍼(super) 등급 선수 카드 등록 (기본 OVR 96 / ★6각성 실질 102, GK, ITALY) 및 CSV·PWA 동기화 (`v520`) (2027-01-02)
+* **날짜·시간**: 2027-01-02 23:19 (KST)
+* **요청 요약**:
+  - 슈퍼 등급 부폰(`player2/부폰.png`) 추가 (사용자 확인: 도전모드 ★6각성 자동 적용 기준 **기본 OVR 96 → 실질 OVR 102**), 작업 후 `origin/main` 푸시 진행.
+* **수행 내용**:
+  1. **이미지 WebP 표준 최적화 및 원본 정리 (`player2/S부폰.webp`)**:
+     - `부폰.png`(`800x997` RGBA, `878,307 B`) → `385x480` RGBA(`32,402 B`, **-96.3%**) WebP(`quality=82, method=6`) 저장 및 원본 PNG 삭제, 투명 배경·화질 확인 완료.
+  2. **카드 등록 (`player_data.js`)**:
+     - `super_buffon`: `S부폰`, `super`, 기본 OVR `96` (★6각성 실질 `102`), `GK`, `Italy`, `https://flagcdn.com/w40/it.png`, `ITALY`, `player2/S부폰.webp`, `PAC 93, SHO 89, PAS 95, DRI 94, DEF 98, PHY 94` (총 131명).
+  3. **CSV 동기화 (`선수데이터.csv`)**: `convert_js_to_csv.py` 실행으로 131명(헤더 포함 132행) 동기화 완료.
+  4. **PWA 캐시·버전 동기화**: `index.html`(`player_data.js?v=2.22`, `js/offline_sync.js?v=2.7`), `sw.js`(`fc-star-v520`), `version.json`(`v520`), `js/offline_sync.js`(`v520`), `tests/test_offline_mode.py`(`v520`).
+* **변경 파일**: `player2/S부폰.webp`, `player_data.js`, `선수데이터.csv`, `index.html`, `sw.js`, `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**: 전체 131종 WebP 실재 검사 PASS(누락 0), `node --check` 3종 PASS, Node 회귀 테스트 6종(`canonical_player_identity`, `achievements_reconciliation`, `cloud_save_throttle`, `position_match_goal_bonus`, `market_mode`, `quiz_subjective`) ALL PASS, `tests/test_offline_mode.py` 13/13 OK (`0.452s`), `git diff --check` 통과.
+* **최종 상태**: 완료 (`main` 브랜치 커밋 및 `origin/main` 푸시 완료 — `v518`·`v519`·`v520` 일괄 반영)
+
+### 📚 신규 영단어 퀴즈 6개 세트(180단어, `270108`~`270125`, Lesson 3~8) 등록 및 PWA 캐시(`v519`) 동기화 (2027-01-02)
+* **날짜·시간**: 2027-01-02 13:44 (KST)
+* **요청 요약**:
+  - `WORD/` 폴더의 신규 교재 단어 이미지 12장(`270108`~`270125`)을 전사하여 퀴즈 데이터베이스 등록 및 버전 동기화.
+* **수행 내용**:
+  1. `quiz_data.js`: 6개 날짜 키(각 30단어, 총 **180단어**) 추가 및 `QUIZ_WORDS` 전역 풀 하단 동기화 (날짜 키 59개 → **65개**, 총 1,466단어 → **1,646단어**):
+     - `270108` (Lesson 3, p.21–22, 30단어): 깜짝 파티와 보호색 동물 (`balloon` ~ `wallpaper`)
+     - `270111` (Lesson 4, p.29–30, 30단어): 색맹과 시력 특성 (`appear` ~ `white`)
+     - `270115` (Lesson 5, p.37–38, 30단어): 생일 선물과 반려동물 (`alert` ~ `wiggle`)
+     - `270118` (Lesson 6, p.45–46, 30단어): 반려동물 초상화 주문 (`alive` ~ `website`)
+     - `270122` (Lesson 7, p.53–54, 30단어): 반려동물 미용실과 퍼레이드 (`add` ~ `win [won]`)
+     - `270125` (Lesson 8, p.61–62, 30단어): 반려동물의 몸짓과 감정 표현 (`alert` ~ `word`)
+  2. `.agents/skills/add-quiz-words/quiz_vocabulary_schedule.md`: `270104` 가동 기간(`1월 4일 ~ 1월 7일`), 신규 6개 스케줄 그룹 및 총 단어 수(`1,646단어`) 최신화.
+  3. PWA 캐시·버전 동기화: `index.html`(`quiz_data.js?v=2.6`, `js/offline_sync.js?v=2.6`), `sw.js`(`fc-star-v519`), `version.json`(`v519`), `js/offline_sync.js`(`v519`), `tests/test_offline_mode.py`(`v519`).
+* **변경 파일**: `quiz_data.js`, `.agents/skills/add-quiz-words/quiz_vocabulary_schedule.md`, `index.html`, `sw.js`, `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**: 괄호 정합성·날짜 키 65개·세트당 30단어·중복 없음·하단 180단어 동기화 일치 PASS, `node --check` 3종 PASS, `tests/quiz_subjective.test.cjs` PASS, `tests/test_offline_mode.py` 13/13 OK (`0.345s`), `git diff --check` 통과.
+* **최종 상태**: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
+
+### ⏸️ 목·금 과거 단어 복습 모드 임시 비활성화 (`v518`) (2027-01-02)
+* **날짜·시간**: 2027-01-02 13:40 (KST)
+* **요청 요약**:
+  - 목·금요일 과거 단어 복습(객관식) 모드를 일단 비활성화.
+* **수행 내용**:
+  1. `quiz.js`: `const ENABLE_REVIEW_DAY = false;` 스위치 상수 추가 및 `isReviewDay()` 최상단에 `if (!ENABLE_REVIEW_DAY) return false;` 적용 (추후 `true`로 변경 시 즉시 재활성화).
+  2. `.agents/skills/add-quiz-words/quiz_vocabulary_schedule.md`: 목·금 복습 데이 임시 비활성 상태 기록.
+  3. PWA 캐시·버전 동기화: `index.html`(`quiz.js?v=1.15`, `js/offline_sync.js?v=2.5`), `sw.js`(`fc-star-v518`), `version.json`(`v518`, 최신 `difficultyUpdatedAt: "2026-12-31T09:08:19+09:00"`), `js/offline_sync.js`(`v518`), `tests/test_offline_mode.py`(`v518`).
+* **변경 파일**: `quiz.js`, `.agents/skills/add-quiz-words/quiz_vocabulary_schedule.md`, `index.html`, `sw.js`, `version.json`, `js/offline_sync.js`, `tests/test_offline_mode.py`, `.agents/progress.md`, `.agents/log.md`
+* **검증 결과**: 2027-01-02(토)·01-07(목)·01-08(금) 시뮬레이션 PASS, `node --check` 3종 PASS, `tests/quiz_subjective.test.cjs` PASS, `tests/app_entry_quiz_gate.test.cjs` PASS, `tests/test_offline_mode.py` 13/13 OK, `git diff --check` 통과.
+* **최종 상태**: 완료 (로컬 검증 완료, Git 커밋·푸시 대기)
+
 ### 🗓️ 영단어 세트 날짜 키 `270101` → `270104` 변경 (`v517`) (2026-12-30)
 * **날짜·시간**: 2026-12-30 20:22 (KST)
 * **요청 요약**:
